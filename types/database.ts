@@ -51,3 +51,19 @@ export interface ProjectWithAuthor extends Project {
     "username" | "full_name" | "avatar_url" | "university"
   > | null;
 }
+
+export interface AdminAuditLog {
+  id: string;
+  actor_id: string | null;
+  actor_role: "admin" | "moderator";
+  action: string;
+  target_type: "project" | "profile" | "system";
+  target_id: string;
+  target_label: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface AdminAuditLogWithActor extends AdminAuditLog {
+  profiles: Pick<Profile, "username" | "full_name" | "avatar_url"> | null;
+}

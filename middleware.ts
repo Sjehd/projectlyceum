@@ -12,7 +12,6 @@ export async function middleware(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_OR_ANON_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  // Allow local boot cleanly even before .env.local is populated
   if (!url || !key) {
     return supabaseResponse;
   }
@@ -36,8 +35,19 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Refresh auth session safely
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { pathname, search } = request.nextUrl;
+
+  // Edge Auth Guard: Block unauthenticated access to /admin and /submit immediately
+  if (!user && (pathname.startsWith("/admin") || pathname.startsWith("/submit"))) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    loginUrl.searchParams.set("next", `${pathname}${search}`);
+    return NextResponse.redirect(loginUrl);
+  }
 
   return supabaseResponse;
 }
