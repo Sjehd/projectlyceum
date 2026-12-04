@@ -1,0 +1,14 @@
+# ==============================================================================
+# Project Lyceum — BDFL Code Ownership Rules
+# Every Pull Request touching matching paths requires explicit BDFL approval.
+# ==============================================================================
+
+# Default BDFL ownership across the entire repository
+* @senulahesara
+
+# Critical Governance, CI, Security & Database Schema Paths (BDFL Exclusive)
+/.github/ @senulahesara
+/supabase/ @senulahesara
+/middleware.ts @senulahesara
+/GOVERNANCE.md @senulahesara
+/LICENSE @senulahesara
