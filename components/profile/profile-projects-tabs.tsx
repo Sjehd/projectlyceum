@@ -13,32 +13,33 @@ import {
 } from "lucide-react";
 import { ProjectCard } from "@/components/archive/project-card";
 import { getUniversityShort } from "@/config/constants";
-import type { ProjectWithAuthor } from "@/types/database";
+import type { ProjectCardItem } from "@/types/database";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/utils/format-date";
 
 type ProfileTab = "published" | "collaborations" | "upvoted" | "queue";
 
 interface ProfileProjectsTabsProps {
   username: string;
   isOwner: boolean;
+  canViewUpvoted: boolean;
   canViewQueue: boolean;
-  approvedProjects: ProjectWithAuthor[];
-  queueProjects: ProjectWithAuthor[];
-  upvotedProjects: ProjectWithAuthor[];
-}
-
-function formatShortDate(iso: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date(iso));
+  approvedCount: number;
+  queueCount: number;
+  upvotedCount: number;
+  approvedProjects: ProjectCardItem[];
+  queueProjects: ProjectCardItem[];
+  upvotedProjects: ProjectCardItem[];
 }
 
 export function ProfileProjectsTabs({
   username,
   isOwner,
+  canViewUpvoted,
   canViewQueue,
+  approvedCount,
+  queueCount,
+  upvotedCount,
   approvedProjects,
   queueProjects,
   upvotedProjects,
@@ -58,7 +59,7 @@ export function ProfileProjectsTabs({
     {
       id: "published",
       label: "Published Builds",
-      count: approvedProjects.length,
+      count: approvedCount,
       visible: true,
     },
     {
@@ -70,13 +71,13 @@ export function ProfileProjectsTabs({
     {
       id: "upvoted",
       label: "Upvoted",
-      count: upvotedProjects.length,
-      visible: true,
+      count: upvotedCount,
+      visible: canViewUpvoted,
     },
     {
       id: "queue",
       label: "Pending & Revisions",
-      count: queueProjects.length,
+      count: queueCount,
       visible: canViewQueue,
     },
   ];
@@ -158,10 +159,17 @@ export function ProfileProjectsTabs({
               }
             />
           ) : (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              {approvedProjects.map((project) => (
-                <ProjectCard key={project.id} project={project} />
-              ))}
+            <div className="space-y-4">
+              {approvedCount > approvedProjects.length && (
+                <p className="font-mono text-[11px] text-muted-foreground">
+                  Showing the latest {approvedProjects.length} of {approvedCount} published builds.
+                </p>
+              )}
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                {approvedProjects.map((project) => (
+                  <ProjectCard key={project.id} project={project} />
+                ))}
+              </div>
             </div>
           )}
         </>
@@ -206,10 +214,17 @@ export function ProfileProjectsTabs({
               }
             />
           ) : (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              {upvotedProjects.map((project) => (
-                <ProjectCard key={project.id} project={project} />
-              ))}
+            <div className="space-y-4">
+              {upvotedCount > upvotedProjects.length && (
+                <p className="font-mono text-[11px] text-muted-foreground">
+                  Showing the latest {upvotedProjects.length} of {upvotedCount} upvoted builds.
+                </p>
+              )}
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                {upvotedProjects.map((project) => (
+                  <ProjectCard key={project.id} project={project} />
+                ))}
+              </div>
             </div>
           )}
         </>
@@ -226,6 +241,11 @@ export function ProfileProjectsTabs({
             />
           ) : (
             <div className="space-y-3">
+              {queueCount > queueProjects.length && (
+                <p className="font-mono text-[11px] text-muted-foreground">
+                  Showing the latest {queueProjects.length} of {queueCount} submissions.
+                </p>
+              )}
               <p className="font-mono text-[11px] text-muted-foreground">
                 Private view — only visible to{" "}
                 {isOwner ? "you and Lyceum maintainers" : "BDFL staff"}.
@@ -258,7 +278,7 @@ export function ProfileProjectsTabs({
                         </span>
                         <span className="font-mono text-[11px] text-muted-foreground">
                           {getUniversityShort(item.university)} ·{" "}
-                          {item.category} · {formatShortDate(item.created_at)}
+                          {item.category} · {formatDate(item.created_at)}
                         </span>
                       </div>
 
@@ -281,13 +301,25 @@ export function ProfileProjectsTabs({
                         )}
                     </div>
 
-                    <Link
-                      href={`/p/${item.slug}`}
-                      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border border-border bg-background px-3.5 text-xs font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-accent"
-                    >
-                      <span>Preview</span>
-                      <ArrowUpRight className="size-3.5" />
-                    </Link>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {isOwner && (
+                        <Link
+                          href={`/p/${item.slug}/edit`}
+                          className="inline-flex h-9 items-center rounded-md bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                        >
+                          {item.moderation_status === "rejected"
+                            ? "Edit & Resubmit"
+                            : "Edit"}
+                        </Link>
+                      )}
+                      <Link
+                        href={`/p/${item.slug}`}
+                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-border bg-background px-3.5 text-xs font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-accent"
+                      >
+                        <span>Preview</span>
+                        <ArrowUpRight className="size-3.5" />
+                      </Link>
+                    </div>
                   </div>
                 ))}
               </div>

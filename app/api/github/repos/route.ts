@@ -65,6 +65,7 @@ export async function GET() {
       {
         headers: getGitHubHeaders(),
         next: { revalidate: 120 },
+        signal: AbortSignal.timeout(8000),
       }
     );
 
@@ -100,7 +101,17 @@ export async function GET() {
       }));
 
     return NextResponse.json({ username: githubUsername, repos });
-  } catch {
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      (error.name === "TimeoutError" || error.name === "AbortError")
+    ) {
+      return NextResponse.json(
+        { error: "GitHub took too long to respond. Please try again." },
+        { status: 504 }
+      );
+    }
+
     return NextResponse.json(
       { error: "Failed to connect to GitHub." },
       { status: 500 }

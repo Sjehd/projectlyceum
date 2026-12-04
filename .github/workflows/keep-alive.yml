@@ -1,0 +1,41 @@
+name: Supabase Keep Alive
+
+on:
+  schedule:
+    - cron: "0 6 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Project Lyceum health endpoint
+        shell: bash
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          set -e
+          TARGET_URL="${SITE_URL:-https://projectlyceum.pages.dev}"
+
+          if [ -n "${SITE_URL}" ]; then
+            echo "Checking configured site: ${TARGET_URL}"
+            HTTP_STATUS="$(curl -sS --max-time 15 -o /tmp/lyceum-health.json -w '%{http_code}' "${TARGET_URL}/api/health" || true)"
+            echo "Health endpoint HTTP status: ${HTTP_STATUS}"
+            if [ "${HTTP_STATUS}" != "200" ]; then
+              echo "::error::Configured health endpoint returned HTTP ${HTTP_STATUS}"
+              exit 1
+            fi
+          else
+            echo "No SITE_URL repository variable is configured."
+            HTTP_STATUS="$(curl -sS --max-time 15 -o /tmp/lyceum-health.json -w '%{http_code}' "${TARGET_URL}/api/health" || true)"
+            echo "Default launch URL HTTP status: ${HTTP_STATUS}"
+            if [ "${HTTP_STATUS}" != "200" ]; then
+              echo "::notice::Project Lyceum is not yet reachable at ${TARGET_URL}; skipping until launch."
+              exit 0
+            fi
+          fi
+
+          cat /tmp/lyceum-health.json

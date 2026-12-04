@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -27,7 +27,8 @@ import {
   moveProjectToPendingAction,
   toggleFeatureProjectAction,
 } from "@/app/admin/actions";
-import type { ProjectWithAuthor } from "@/types/database";
+import type { ProjectCardItem } from "@/types/database";
+import { formatDate } from "@/lib/utils/format-date";
 import { cn } from "@/lib/utils";
 
 export type AdminProjectFilterStatus =
@@ -38,7 +39,7 @@ export type AdminProjectFilterStatus =
   | "featured";
 
 interface ProjectsManagerProps {
-  projects: ProjectWithAuthor[];
+  projects: ProjectCardItem[];
   isAdmin: boolean;
   currentStatus: AdminProjectFilterStatus;
   currentQuery: string;
@@ -68,14 +69,6 @@ function buildProjectsHref(
   return qs ? `/admin/projects?${qs}` : "/admin/projects";
 }
 
-function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date(iso));
-}
-
 export function ProjectsManager({
   projects,
   isAdmin,
@@ -88,17 +81,20 @@ export function ProjectsManager({
   const router = useRouter();
   const [isNavigating, startTransition] = useTransition();
 
-  const [searchDraft, setSearchDraft] = useState(currentQuery);
+  const [searchState, setSearchState] = useState({
+    query: currentQuery,
+    draft: currentQuery,
+  });
+  if (searchState.query !== currentQuery) {
+    setSearchState({ query: currentQuery, draft: currentQuery });
+  }
+  const searchDraft = searchState.draft;
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [banner, setBanner] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
-
-  useEffect(() => {
-    setSearchDraft(currentQuery);
-  }, [currentQuery]);
 
   function navigateTo(
     status: AdminProjectFilterStatus,
@@ -174,7 +170,9 @@ export function ProjectsManager({
           <input
             type="text"
             value={searchDraft}
-            onChange={(e) => setSearchDraft(e.target.value)}
+            onChange={(e) =>
+              setSearchState({ query: currentQuery, draft: e.target.value })
+            }
             placeholder="Search title or slug..."
             className="h-9 w-full rounded-md border border-border bg-background pl-8 pr-8 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-foreground/40 focus:outline-none"
           />
@@ -183,7 +181,7 @@ export function ProjectsManager({
               type="button"
               aria-label="Clear search"
               onClick={() => {
-                setSearchDraft("");
+                setSearchState({ query: currentQuery, draft: "" });
                 navigateTo(currentStatus, "", 1);
               }}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
@@ -295,13 +293,15 @@ export function ProjectsManager({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-muted-foreground">
-                          <Link
-                            href={`/@${project.profiles?.username || "builder"}`}
-                            target="_blank"
-                            className="hover:text-foreground"
-                          >
-                            @{project.profiles?.username || "builder"}
-                          </Link>
+                          {project.profiles?.username && (
+                            <Link
+                              href={`/@${project.profiles.username}`}
+                              target="_blank"
+                              className="hover:text-foreground"
+                            >
+                              @{project.profiles.username}
+                            </Link>
+                          )}
                           <span className="inline-flex items-center gap-0.5">
                             <ChevronUp className="size-3" />
                             {project.upvote_count}

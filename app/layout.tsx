@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Cinzel, Inter, JetBrains_Mono } from "next/font/google";
+import NextTopLoader from "nextjs-toploader";
 import { SITE_CONFIG } from "@/config/constants";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
@@ -51,6 +52,11 @@ export const metadata: Metadata = {
     siteName: SITE_CONFIG.name,
     type: "website",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_CONFIG.name} — ${SITE_CONFIG.tagline}`,
+    description: SITE_CONFIG.description,
+  },
 };
 
 export default function RootLayout({
@@ -64,6 +70,12 @@ export default function RootLayout({
       className={`dark ${cinzel.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <body className="flex min-h-screen flex-col bg-background text-foreground">
+        <NextTopLoader
+          color="#FAFAFA"
+          height={2}
+          showSpinner={false}
+          shadow={false}
+        />
         <Navbar />
         <main className="flex-1">{children}</main>
         <Footer />

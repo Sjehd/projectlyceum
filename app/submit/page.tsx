@@ -93,9 +93,12 @@ export default async function SubmitPage() {
                   className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 text-xs"
                 >
                   <div className="min-w-0">
-                    <span className="font-medium text-foreground">
+                    <Link
+                      href={`/p/${item.slug}`}
+                      className="font-medium text-foreground transition-colors hover:text-primary"
+                    >
                       {item.title}
-                    </span>
+                    </Link>
                     {item.moderation_status === "rejected" &&
                       item.rejection_reason && (
                         <p className="mt-0.5 text-[11px] text-muted-foreground">
@@ -104,26 +107,34 @@ export default async function SubmitPage() {
                       )}
                   </div>
 
-                  <span className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-background px-2 py-0.5 font-mono text-[10px] uppercase text-muted-foreground">
-                    {item.moderation_status === "approved" && (
-                      <>
-                        <CheckCircle2 className="size-3 text-primary" />
-                        <span className="text-foreground">Live</span>
-                      </>
-                    )}
-                    {item.moderation_status === "pending" && (
-                      <>
-                        <Clock className="size-3 text-muted-foreground" />
-                        <span>Pending Review</span>
-                      </>
-                    )}
-                    {item.moderation_status === "rejected" && (
-                      <>
-                        <XCircle className="size-3 text-red-400" />
-                        <span className="text-red-400">Needs Revision</span>
-                      </>
-                    )}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/p/${item.slug}/edit`}
+                      className="inline-flex h-7 items-center rounded-md border border-border bg-background px-2.5 text-[11px] font-medium text-foreground transition-colors hover:bg-accent"
+                    >
+                      Edit
+                    </Link>
+                    <span className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-background px-2 py-0.5 font-mono text-[10px] uppercase text-muted-foreground">
+                      {item.moderation_status === "approved" && (
+                        <>
+                          <CheckCircle2 className="size-3 text-primary" />
+                          <span className="text-foreground">Live</span>
+                        </>
+                      )}
+                      {item.moderation_status === "pending" && (
+                        <>
+                          <Clock className="size-3 text-muted-foreground" />
+                          <span>Pending Review</span>
+                        </>
+                      )}
+                      {item.moderation_status === "rejected" && (
+                        <>
+                          <XCircle className="size-3 text-red-400" />
+                          <span className="text-red-400">Needs Revision</span>
+                        </>
+                      )}
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>

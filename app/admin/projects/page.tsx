@@ -5,7 +5,9 @@ import {
   ProjectsManager,
   type AdminProjectFilterStatus,
 } from "@/components/admin/projects-manager";
-import type { ProjectWithAuthor } from "@/types/database";
+import { AdminErrorState } from "@/components/admin/admin-error-state";
+import { PROJECT_CARD_SELECT } from "@/lib/supabase/queries";
+import type { ProjectCardItem } from "@/types/database";
 
 export const metadata: Metadata = {
   title: "All Builds",
@@ -48,18 +50,7 @@ export default async function AdminProjectsPage({
 
   let query = supabase
     .from("projects")
-    .select(
-      `
-      *,
-      profiles:owner_id (
-        username,
-        full_name,
-        avatar_url,
-        university
-      )
-    `,
-      { count: "exact" }
-    )
+    .select(PROJECT_CARD_SELECT, { count: "exact" })
     .order("created_at", { ascending: false });
 
   if (status === "approved") {
@@ -83,9 +74,14 @@ export default async function AdminProjectsPage({
   const to = from + PAGE_SIZE - 1;
   query = query.range(from, to);
 
-  const { data, count } = await query;
+  const { data, count, error } = await query;
 
-  const projects = (data as unknown as ProjectWithAuthor[] | null) ?? [];
+  if (error) {
+    console.error("[admin/projects] failed to load projects", error);
+    return <AdminErrorState href="/admin/projects" />;
+  }
+
+  const projects = (data as unknown as ProjectCardItem[] | null) ?? [];
   const totalCount = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);

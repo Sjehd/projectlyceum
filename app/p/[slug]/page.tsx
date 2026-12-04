@@ -32,6 +32,8 @@ import { MarkdownRenderer } from "@/components/projects/markdown-renderer";
 import { UpvoteButton } from "@/components/projects/upvote-button";
 import { ShareProjectButton } from "@/components/projects/share-project-button";
 import { ContactChannelBox } from "@/components/projects/contact-channel-box";
+import { GithubIcon, LinkedinIcon } from "@/components/icons/social-icons";
+import { formatDate } from "@/lib/utils/format-date";
 import type { Profile, Project, ProjectWithAuthor } from "@/types/database";
 
 interface ProjectDetailRecord extends Project {
@@ -41,53 +43,6 @@ interface ProjectDetailRecord extends Project {
 function getUniversityLabel(id: string): string {
     const found = UNIVERSITIES.find((u) => u.id === id);
     return found ? found.label : id;
-}
-
-function GithubIcon({ className }: { className?: string }) {
-    return (
-        <svg
-            xmlns="http://w3.org"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={className}
-        >
-            <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
-            <path d="M9 18c-4.51 2-5-2-7-2" />
-        </svg>
-    );
-}
-
-function LinkedinIcon({ className }: { className?: string }) {
-    return (
-        <svg
-            xmlns="http://w3.org"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={className}
-        >
-            <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-            <rect width="4" height="12" x="2" y="9" />
-            <circle cx="4" cy="4" r="2" />
-        </svg>
-    );
-}
-
-
-
-function formatDate(iso: string): string {
-    return new Intl.DateTimeFormat("en-US", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-    }).format(new Date(iso));
 }
 
 async function fetchProjectBySlug(
@@ -153,20 +108,11 @@ export async function generateMetadata({
             url: canonicalUrl,
             siteName: SITE_CONFIG.name,
             type: "article",
-            images: [
-                {
-                    url: project.thumbnail_url,
-                    width: 1200,
-                    height: 675,
-                    alt: project.title,
-                },
-            ],
         },
         twitter: {
             card: "summary_large_image",
             title: `${pageTitle} | ${SITE_CONFIG.name}`,
             description: project.tagline,
-            images: [project.thumbnail_url],
         },
     };
 }
@@ -245,7 +191,7 @@ export default async function ProjectDetailPage({
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <Link
-                            href="/#archive"
+                            href="/archive"
                             className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
                         >
                             <ArrowLeft className="size-3.5" />
@@ -291,15 +237,27 @@ export default async function ProjectDetailPage({
                                 </div>
                             </div>
 
-                            {isStaff && (
-                                <Link
-                                    href="/admin"
-                                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-accent"
-                                >
-                                    <ShieldAlert className="size-3.5" />
-                                    <span>Open Moderation Queue</span>
-                                </Link>
-                            )}
+                            <div className="flex flex-wrap items-center gap-2">
+                                {isOwner && (
+                                    <Link
+                                        href={`/p/${project.slug}/edit`}
+                                        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                                    >
+                                        {project.moderation_status === "rejected"
+                                            ? "Edit & Resubmit"
+                                            : "Edit Build"}
+                                    </Link>
+                                )}
+                                {isStaff && (
+                                    <Link
+                                        href="/admin"
+                                        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-accent"
+                                    >
+                                        <ShieldAlert className="size-3.5" />
+                                        <span>Open Moderation Queue</span>
+                                    </Link>
+                                )}
+                            </div>
                         </div>
                     </div>
                 )}
@@ -338,6 +296,16 @@ export default async function ProjectDetailPage({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5">
+                        {isOwner && (
+                            <Link
+                                href={`/p/${project.slug}/edit`}
+                                className="inline-flex h-9 items-center rounded-md border border-border bg-card px-3.5 text-xs font-medium text-foreground transition-colors hover:border-foreground/35 hover:bg-accent"
+                            >
+                                {project.moderation_status === "rejected"
+                                    ? "Edit & Resubmit"
+                                    : "Edit Build"}
+                            </Link>
+                        )}
                         <UpvoteButton
                             projectId={project.id}
                             slug={project.slug}
@@ -607,7 +575,10 @@ export default async function ProjectDetailPage({
                                     Built By
                                 </p>
 
-                                <div className="flex items-center gap-3.5">
+                                <Link
+                                    href={`/@${author.username}`}
+                                    className="flex items-center gap-3.5 rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                                >
                                     {author.avatar_url ? (
                                         <Image
                                             src={author.avatar_url}
@@ -631,7 +602,7 @@ export default async function ProjectDetailPage({
                                             @{author.username} · {getUniversityShort(author.university)}
                                         </p>
                                     </div>
-                                </div>
+                                </Link>
 
                                 {author.bio && (
                                     <p className="text-xs leading-relaxed text-muted-foreground">
@@ -697,7 +668,7 @@ export default async function ProjectDetailPage({
                             </div>
 
                             <Link
-                                href="/#archive"
+                                href="/archive"
                                 className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
                             >
                                 <span>View Full Archive</span>

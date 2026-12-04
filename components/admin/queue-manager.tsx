@@ -12,6 +12,8 @@ import {
   ChevronUp,
   ExternalLink,
   Loader2,
+  ChevronLeft,
+  ChevronRight,
   Star,
   Users,
   X,
@@ -24,27 +26,14 @@ import {
 } from "@/app/admin/actions";
 import type { ProjectWithAuthor } from "@/types/database";
 import { cn } from "@/lib/utils";
+import { GithubIcon } from "@/components/icons/social-icons";
+import { formatDateTime } from "@/lib/utils/format-date";
 
 interface QueueManagerProps {
   initialProjects: ProjectWithAuthor[];
-}
-
-function GithubIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://w3.org"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
-      <path d="M9 18c-4.51 2-5-2-7-2" />
-    </svg>
-  );
+  currentPage: number;
+  totalPages: number;
+  totalPending: number;
 }
 
 const REJECT_PRESETS = [
@@ -54,17 +43,12 @@ const REJECT_PRESETS = [
   "Submission appears to be a tutorial clone or incomplete placeholder.",
 ] as const;
 
-function formatSubmittedAt(iso: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(iso));
-}
-
-export function QueueManager({ initialProjects }: QueueManagerProps) {
+export function QueueManager({
+  initialProjects,
+  currentPage,
+  totalPages,
+  totalPending,
+}: QueueManagerProps) {
   const router = useRouter();
   const [isRefreshing, startTransition] = useTransition();
 
@@ -166,12 +150,19 @@ export function QueueManager({ initialProjects }: QueueManagerProps) {
             Every submitted project has been reviewed. New student builds will
             appear here in FIFO order as they arrive.
           </p>
-          <Link
-            href="/admin/projects"
-            className="mt-6 inline-flex h-9 items-center rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-accent"
-          >
-            Browse All Builds
-          </Link>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href="/admin/projects"
+              className="inline-flex h-9 items-center rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-accent"
+            >
+              Browse All Builds
+            </Link>
+            <QueuePagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalPending={totalPending}
+            />
+          </div>
         </div>
       </div>
     );
@@ -260,7 +251,7 @@ export function QueueManager({ initialProjects }: QueueManagerProps) {
                       </div>
 
                       <span className="font-mono text-[10px] text-muted-foreground">
-                        {formatSubmittedAt(project.created_at)}
+                        {formatDateTime(project.created_at)}
                       </span>
                     </div>
 
@@ -268,13 +259,15 @@ export function QueueManager({ initialProjects }: QueueManagerProps) {
                       <h2 className="text-base font-medium text-foreground">
                         {project.title}
                       </h2>
-                      <Link
-                        href={`/@${project.profiles?.username || "builder"}`}
-                        target="_blank"
-                        className="font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
-                      >
-                        @{project.profiles?.username || "builder"}
-                      </Link>
+                      {project.profiles?.username && (
+                        <Link
+                          href={`/@${project.profiles.username}`}
+                          target="_blank"
+                          className="font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
+                        >
+                          @{project.profiles.username}
+                        </Link>
+                      )}
                     </div>
 
                     <p className="text-xs leading-relaxed text-muted-foreground">
@@ -483,6 +476,68 @@ export function QueueManager({ initialProjects }: QueueManagerProps) {
           );
         })}
       </div>
+
+      <QueuePagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalPending={totalPending}
+      />
     </div>
+  );
+}
+
+function QueuePagination({
+  currentPage,
+  totalPages,
+  totalPending,
+}: {
+  currentPage: number;
+  totalPages: number;
+  totalPending: number;
+}) {
+  if (totalPages <= 1) return null;
+
+  const pageHref = (page: number) =>
+    page > 1 ? `/admin/queue?page=${page}` : "/admin/queue";
+
+  return (
+    <nav
+      aria-label="Moderation queue pagination"
+      className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p className="font-mono text-[11px] text-muted-foreground">
+        Showing page {currentPage} of {totalPages} · {totalPending} pending
+      </p>
+      <div className="flex items-center gap-2">
+        {currentPage > 1 ? (
+          <Link
+            href={pageHref(currentPage - 1)}
+            className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-3 text-xs text-foreground transition-colors hover:bg-accent"
+          >
+            <ChevronLeft className="size-3.5" />
+            Previous
+          </Link>
+        ) : (
+          <span className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-3 text-xs text-muted-foreground/50">
+            <ChevronLeft className="size-3.5" />
+            Previous
+          </span>
+        )}
+        {currentPage < totalPages ? (
+          <Link
+            href={pageHref(currentPage + 1)}
+            className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-3 text-xs text-foreground transition-colors hover:bg-accent"
+          >
+            Next
+            <ChevronRight className="size-3.5" />
+          </Link>
+        ) : (
+          <span className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-3 text-xs text-muted-foreground/50">
+            Next
+            <ChevronRight className="size-3.5" />
+          </span>
+        )}
+      </div>
+    </nav>
   );
 }

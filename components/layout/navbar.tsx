@@ -36,7 +36,7 @@ async function getNavUser() {
         profile?.avatar_url ||
         (user.user_metadata?.avatar_url as string | undefined) ||
         null,
-      isAdmin: profile?.role === "admin" || profile?.role === "moderator",
+      isStaff: profile?.role === "admin" || profile?.role === "moderator",
     };
   } catch {
     return null;
@@ -48,7 +48,7 @@ export async function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-8">
           <Link
             href="/"
@@ -65,13 +65,13 @@ export async function Navbar() {
 
           <nav className="hidden items-center gap-6 text-[13px] text-muted-foreground md:flex">
             <Link
-              href="/#archive"
+              href="/archive"
               className="transition-colors hover:text-foreground"
             >
               Archive
             </Link>
             <Link
-              href="/?contributors=1#archive"
+              href="/archive?contributors=1"
               className="transition-colors hover:text-foreground"
             >
               Collaborate
@@ -79,7 +79,7 @@ export async function Navbar() {
             <a
               href={SITE_CONFIG.githubRepo}
               target="_blank"
-              rel="noreferrer"
+              rel="noreferrer noopener"
               className="inline-flex items-center gap-1 transition-colors hover:text-foreground"
             >
               <span>Open Source</span>

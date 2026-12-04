@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { StaffRole } from "@/lib/auth/admin";
 import { cn } from "@/lib/utils";
+import { useFocusTrap } from "@/lib/hooks/use-focus-trap";
 
 export interface AdminNavCounts {
   pendingProjects: number;
@@ -72,8 +73,10 @@ export function AdminShell({
 }: AdminShellProps) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const drawerRef = useRef<HTMLDivElement>(null);
 
   const isAdmin = role === "admin";
+  useFocusTrap(drawerRef, mobileMenuOpen, () => setMobileMenuOpen(false));
 
   const navItems: NavItem[] = [
     {
@@ -114,27 +117,6 @@ export function AdminShell({
 
   const visibleItems = navItems.filter((item) => !item.adminOnly || isAdmin);
 
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setMobileMenuOpen(false);
-    }
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [mobileMenuOpen]);
-
   function isActivePath(href: string): boolean {
     if (href === "/admin") return pathname === "/admin";
     return pathname === href || pathname.startsWith(`${href}/`);
@@ -166,14 +148,14 @@ export function AdminShell({
           </span>
         </div>
 
-        <div className="min-w-0">
+        <Link href={`/@${username}`} className="block min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
           <p className="truncate text-sm font-medium text-foreground">
             {fullName || `@${username}`}
           </p>
           <p className="truncate font-mono text-[11px] text-muted-foreground">
             @{username}
           </p>
-        </div>
+        </Link>
       </div>
 
       {/* Primary Console Navigation */}
@@ -191,6 +173,7 @@ export function AdminShell({
             <Link
               key={item.href}
               href={item.href}
+              onClick={() => setMobileMenuOpen(false)}
               className={cn(
                 "group flex items-center justify-between gap-2 rounded-md border px-3 py-2.5 transition-colors",
                 active
@@ -281,6 +264,8 @@ export function AdminShell({
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Open admin menu"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="admin-mobile-drawer"
             className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground"
           >
             <Menu className="size-3.5" />
@@ -294,15 +279,22 @@ export function AdminShell({
             className="fixed inset-0 z-50 flex lg:hidden"
             role="dialog"
             aria-modal="true"
-            aria-label="Admin Navigation"
+            aria-labelledby="admin-navigation-title"
           >
-            <div
+            <button
+              type="button"
+              aria-label="Close admin menu"
               onClick={() => setMobileMenuOpen(false)}
-              className="fixed inset-0 bg-background/80 backdrop-blur-sm"
+              className="fixed inset-0 cursor-default bg-background/80 backdrop-blur-sm"
             />
-            <div className="relative z-10 flex h-full w-full max-w-xs flex-col border-r border-border bg-card shadow-2xl">
+            <div
+              id="admin-mobile-drawer"
+              ref={drawerRef}
+              tabIndex={-1}
+              className="relative z-10 flex h-full w-full max-w-xs flex-col border-r border-border bg-card shadow-2xl outline-none"
+            >
               <div className="flex items-center justify-between border-b border-border px-5 py-4">
-                <span className="font-serif text-xs font-medium tracking-[0.16em] uppercase text-foreground">
+                <span id="admin-navigation-title" className="font-serif text-xs font-medium tracking-[0.16em] uppercase text-foreground">
                   Lyceum Control
                 </span>
                 <button

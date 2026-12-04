@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { generateSlug } from "@/lib/utils/slug";
+import { notifyBdflSubmission } from "@/lib/notifications/discord";
 import {
   projectSubmissionSchema,
   type ProjectSubmissionInput,
@@ -56,52 +57,62 @@ export async function submitProjectAction(
 
   const data = parsed.data;
 
-  // Generate unique URL-safe slug
+  // Retry only on the unique slug constraint to handle concurrent submissions.
   const baseSlug = generateSlug(data.title);
-  const { data: existingSlug } = await supabase
-    .from("projects")
-    .select("id")
-    .eq("slug", baseSlug)
-    .maybeSingle();
+  let inserted: { id: string; slug: string; title: string } | null = null;
+  let insertError: { code?: string; message: string } | null = null;
 
-  const finalSlug = existingSlug
-    ? `${baseSlug.slice(0, 50)}-${Math.random().toString(36).slice(2, 6)}`
-    : baseSlug;
+  for (let attempt = 0; attempt <= 5; attempt++) {
+    const slug =
+      attempt === 0
+        ? baseSlug
+        : `${baseSlug.slice(0, 50)}-${crypto
+            .randomUUID()
+            .replace(/-/g, "")
+            .slice(0, 6)}`;
 
-  // Insert project (DB Trigger enforces is_approved = false & moderation_status = 'pending' for builders)
-  const { data: inserted, error: insertError } = await supabase
-    .from("projects")
-    .insert({
-      slug: finalSlug,
-      owner_id: user.id,
-      title: data.title,
-      tagline: data.tagline,
-      description: data.description,
-      thumbnail_url: data.thumbnail_url,
-      repo_url: data.repo_url,
-      live_url: data.live_url || null,
-      university: data.university,
-      category: data.category,
-      tech_stack: data.tech_stack,
-      github_stars: data.github_stars,
-      license: data.license || null,
-      looking_for_contributors: data.looking_for_contributors,
-      needed_roles: data.looking_for_contributors ? data.needed_roles : [],
-      contact_channel: data.looking_for_contributors
-        ? data.contact_channel || null
-        : null,
-      is_approved: false,
-      moderation_status: "pending",
-    })
-    .select("id, slug, title")
-    .single();
+    const result = await supabase
+      .from("projects")
+      .insert({
+        slug,
+        owner_id: user.id,
+        title: data.title,
+        tagline: data.tagline,
+        description: data.description,
+        thumbnail_url: data.thumbnail_url,
+        repo_url: data.repo_url,
+        live_url: data.live_url || null,
+        university: data.university,
+        category: data.category,
+        tech_stack: data.tech_stack,
+        github_stars: data.github_stars,
+        license: data.license || null,
+        looking_for_contributors: data.looking_for_contributors,
+        needed_roles: data.looking_for_contributors ? data.needed_roles : [],
+        contact_channel: data.looking_for_contributors
+          ? data.contact_channel || null
+          : null,
+        is_approved: false,
+        moderation_status: "pending",
+      })
+      .select("id, slug, title")
+      .single();
 
-  if (insertError || !inserted) {
+    if (!result.error && result.data) {
+      inserted = result.data;
+      break;
+    }
+
+    insertError = result.error;
+    if (insertError?.code !== "23505") break;
+  }
+
+  if (!inserted) {
     return {
       success: false,
-      error:
-        insertError?.message ||
-        "Failed to save your project. Please try again.",
+      error: insertError?.code === "23505"
+        ? "We couldn't create a unique project link. Please try again."
+        : insertError?.message || "Failed to save your project. Please try again.",
     };
   }
 
@@ -115,8 +126,28 @@ export async function submitProjectAction(
   }
 
   revalidatePath("/");
+  revalidatePath("/archive");
   revalidatePath("/submit");
   revalidatePath("/admin");
+  revalidatePath("/admin/queue");
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("username")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  await notifyBdflSubmission({
+    event: "submitted",
+    title: inserted.title,
+    slug: inserted.slug,
+    tagline: data.tagline,
+    university: data.university,
+    category: data.category,
+    username: profile?.username || "builder",
+    repoUrl: data.repo_url,
+    lookingForContributors: data.looking_for_contributors,
+  });
 
   return {
     success: true,

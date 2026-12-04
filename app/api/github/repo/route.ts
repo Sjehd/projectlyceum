@@ -77,6 +77,13 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const urlParam = searchParams.get("url") || "";
+  if (urlParam.length > 300) {
+    return NextResponse.json(
+      { error: "Repository URL must be 300 characters or fewer." },
+      { status: 400 }
+    );
+  }
+
   const parsed = parseGitHubRepoUrl(urlParam);
 
   if (!parsed) {
@@ -92,15 +99,22 @@ export async function GET(request: Request) {
   )}/${encodeURIComponent(repo)}`;
 
   try {
+    const signal = AbortSignal.timeout(8000);
     const [repoRes, langsRes, readmeRes] = await Promise.all([
-      fetch(baseUrl, { headers: getGitHubHeaders(), cache: "no-store" }),
+      fetch(baseUrl, {
+        headers: getGitHubHeaders(),
+        cache: "no-store",
+        signal,
+      }),
       fetch(`${baseUrl}/languages`, {
         headers: getGitHubHeaders(),
         cache: "no-store",
+        signal,
       }),
       fetch(`${baseUrl}/readme`, {
         headers: getGitHubHeaders("application/vnd.github.raw+json"),
         cache: "no-store",
+        signal,
       }),
     ]);
 
@@ -182,7 +196,17 @@ export async function GET(request: Request) {
       license,
       full_name: repoData.full_name,
     });
-  } catch {
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      (error.name === "TimeoutError" || error.name === "AbortError")
+    ) {
+      return NextResponse.json(
+        { error: "GitHub took too long to respond. Please try again." },
+        { status: 504 }
+      );
+    }
+
     return NextResponse.json(
       { error: "Network error while contacting GitHub." },
       { status: 500 }

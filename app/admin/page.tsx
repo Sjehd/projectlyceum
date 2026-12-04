@@ -15,19 +15,12 @@ import {
 import { getUniversityShort } from "@/config/constants";
 import { hasPermission, requireStaff } from "@/lib/auth/admin";
 import { createClient } from "@/lib/supabase/server";
+import { AdminErrorState } from "@/components/admin/admin-error-state";
 import type {
   AdminAuditLogWithActor,
   ProjectWithAuthor,
 } from "@/types/database";
-
-function formatRelativeDate(iso: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(iso));
-}
+import { formatDateTime } from "@/lib/utils/format-date";
 
 export default async function AdminOverviewPage() {
   const staff = await requireStaff("/admin");
@@ -97,6 +90,22 @@ export default async function AdminOverviewPage() {
       .limit(6),
   ]);
 
+  const queryErrors = [
+    pendingCountRes.error,
+    approvedCountRes.error,
+    rejectedCountRes.error,
+    featuredCountRes.error,
+    buildersCountRes.error,
+    staffCountRes.error,
+    pendingPreviewRes.error,
+    auditRes.error,
+  ].filter(Boolean);
+
+  if (queryErrors.length > 0) {
+    console.error("[admin] failed to load overview data", queryErrors);
+    return <AdminErrorState href="/admin" />;
+  }
+
   const pendingCount = pendingCountRes.count ?? 0;
   const approvedCount = approvedCountRes.count ?? 0;
   const rejectedCount = rejectedCountRes.count ?? 0;
@@ -107,9 +116,8 @@ export default async function AdminOverviewPage() {
   const pendingPreview =
     (pendingPreviewRes.data as unknown as ProjectWithAuthor[] | null) ?? [];
 
-  const auditLogs = auditRes.error
-    ? []
-    : ((auditRes.data as unknown as AdminAuditLogWithActor[] | null) ?? []);
+  const auditLogs =
+    (auditRes.data as unknown as AdminAuditLogWithActor[] | null) ?? [];
 
   const permissionsSummary = [
     {
@@ -303,7 +311,7 @@ export default async function AdminOverviewPage() {
                       </span>
                       <span>{project.category}</span>
                       <span>·</span>
-                      <span>{formatRelativeDate(project.created_at)}</span>
+                      <span>{formatDateTime(project.created_at)}</span>
                     </div>
 
                     <p className="truncate text-sm font-medium text-foreground">
@@ -311,7 +319,17 @@ export default async function AdminOverviewPage() {
                     </p>
 
                     <p className="truncate font-mono text-[11px] text-muted-foreground">
-                      by @{project.profiles?.username || "builder"}
+                      by{" "}
+                      {project.profiles?.username ? (
+                        <Link
+                          href={`/@${project.profiles.username}`}
+                          className="transition-colors hover:text-foreground"
+                        >
+                          @{project.profiles.username}
+                        </Link>
+                      ) : (
+                        "builder"
+                      )}
                     </p>
                   </div>
 
@@ -420,13 +438,22 @@ export default async function AdminOverviewPage() {
                         {entry.action.replace(/_/g, " ")}
                       </span>
                       <span className="font-mono text-[10px] text-muted-foreground">
-                        {formatRelativeDate(entry.created_at)}
+                        {formatDateTime(entry.created_at)}
                       </span>
                     </div>
                     <p className="truncate text-muted-foreground">
-                      <span className="font-mono text-foreground">
-                        @{entry.profiles?.username || entry.actor_role}
-                      </span>{" "}
+                      {entry.profiles?.username ? (
+                        <Link
+                          href={`/@${entry.profiles.username}`}
+                          className="font-mono text-foreground transition-colors hover:text-primary"
+                        >
+                          @{entry.profiles.username}
+                        </Link>
+                      ) : (
+                        <span className="font-mono text-foreground">
+                          {entry.actor_role}
+                        </span>
+                      )}{" "}
                       → {entry.target_label || entry.target_id}
                     </p>
                   </div>

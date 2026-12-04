@@ -21,11 +21,16 @@ import {
     getUniversityShort,
 } from "@/config/constants";
 import { createClient, getSupabaseServerEnv } from "@/lib/supabase/server";
-import { getCurrentSession } from "@/lib/supabase/queries";
+import {
+    getCurrentSession,
+    PROJECT_CARD_SELECT,
+} from "@/lib/supabase/queries";
 import { EditProfileModal } from "@/components/profile/edit-profile-modal";
 import { ShareProfileButton } from "@/components/profile/share-profile-button";
 import { ProfileProjectsTabs } from "@/components/profile/profile-projects-tabs";
-import type { Profile, ProjectWithAuthor } from "@/types/database";
+import { GithubIcon, LinkedinIcon } from "@/components/icons/social-icons";
+import { formatMonthYear } from "@/lib/utils/format-date";
+import type { Profile, ProjectCardItem } from "@/types/database";
 
 const USERNAME_REGEX = /^[a-z0-9][a-z0-9_-]{1,38}[a-z0-9]$/;
 
@@ -52,50 +57,6 @@ function parseHandleParam(rawHandle: string): string | null {
 function getUniversityLabel(id: string): string {
     const match = UNIVERSITIES.find((u) => u.id === id);
     return match ? match.label : id;
-}
-
-function GithubIcon({ className }: { className?: string }) {
-    return (
-        <svg
-            xmlns="http://w3.org"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={className}
-        >
-            <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
-            <path d="M9 18c-4.51 2-5-2-7-2" />
-        </svg>
-    );
-}
-
-function LinkedinIcon({ className }: { className?: string }) {
-    return (
-        <svg
-            xmlns="http://w3.org"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={className}
-        >
-            <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-            <rect width="4" height="12" x="2" y="9" />
-            <circle cx="4" cy="4" r="2" />
-        </svg>
-    );
-}
-
-function formatMemberSince(iso: string): string {
-    return new Intl.DateTimeFormat("en-US", {
-        month: "long",
-        year: "numeric",
-    }).format(new Date(iso));
 }
 
 function getRoleBadgeLabel(role: Profile["role"]): string {
@@ -161,12 +122,9 @@ export async function generateMetadata({
             url: canonicalUrl,
             siteName: SITE_CONFIG.name,
             type: "profile",
-            images: profile.avatar_url
-                ? [{ url: profile.avatar_url, alt: displayName }]
-                : undefined,
         },
         twitter: {
-            card: "summary",
+            card: "summary_large_image",
             title: `${pageTitle} | ${SITE_CONFIG.name}`,
             description,
         },
@@ -197,64 +155,58 @@ export default async function BuilderProfilePage({
     const isOwner = session?.userId === profile.id;
     const isStaff = Boolean(session?.isStaff);
     const canViewQueue = isOwner || isStaff;
+    const canViewUpvoted = isOwner || isStaff;
 
     const supabase = await createClient();
 
-    const [ownedRes, upvotedRes] = await Promise.all([
+    const [approvedRes, queueRes, upvotedRes] = await Promise.all([
         supabase
             .from("projects")
-            .select(
-                `
-        *,
-        profiles:owner_id (
-          username,
-          full_name,
-          avatar_url,
-          university
-        )
-      `
-            )
+            .select(PROJECT_CARD_SELECT, { count: "exact" })
             .eq("owner_id", profile.id)
-            .order("is_featured", { ascending: false })
-            .order("created_at", { ascending: false }),
-        supabase
-            .from("project_upvotes")
-            .select(
-                `
-        created_at,
-        projects:project_id (
-          *,
-          profiles:owner_id (
-            username,
-            full_name,
-            avatar_url,
-            university
-          )
-        )
-      `
-            )
-            .eq("user_id", profile.id)
+            .eq("is_approved", true)
             .order("created_at", { ascending: false })
-            .limit(24),
+            .limit(36),
+        supabase
+            .from("projects")
+            .select(PROJECT_CARD_SELECT, { count: "exact" })
+            .eq("owner_id", profile.id)
+            .eq("is_approved", false)
+            .order("created_at", { ascending: false })
+            .limit(36),
+        canViewUpvoted
+            ? supabase
+                  .from("project_upvotes")
+                  .select(
+                      `created_at, projects:project_id (${PROJECT_CARD_SELECT})`,
+                      { count: "exact" }
+                  )
+                  .eq("user_id", profile.id)
+                  .eq("projects.is_approved", true)
+                  .order("created_at", { ascending: false })
+                  .limit(36)
+            : Promise.resolve({ data: null, count: 0 }),
     ]);
 
-    const allOwned =
-        (ownedRes.data as unknown as ProjectWithAuthor[] | null) ?? [];
-
-    const approvedProjects = allOwned.filter((p) => p.is_approved);
+    const approvedProjects =
+        (approvedRes.data as unknown as ProjectCardItem[] | null) ?? [];
     const queueProjects = canViewQueue
-        ? allOwned.filter((p) => !p.is_approved)
+        ? ((queueRes.data as unknown as ProjectCardItem[] | null) ?? [])
         : [];
 
     const rawUpvotes =
         (upvotedRes.data as unknown as Array<{
             created_at: string;
-            projects: ProjectWithAuthor | null;
+            projects: ProjectCardItem | null;
         }> | null) ?? [];
 
     const upvotedProjects = rawUpvotes
         .map((row) => row.projects)
-        .filter((p): p is ProjectWithAuthor => Boolean(p && p.is_approved));
+        .filter((p): p is ProjectCardItem => Boolean(p && p.is_approved));
+
+    const approvedCount = approvedRes.count ?? approvedProjects.length;
+    const queueCount = queueRes.count ?? queueProjects.length;
+    const upvotedCount = upvotedRes.count ?? upvotedProjects.length;
 
     // Aggregate Builder Metrics across Approved Builds
     const totalUpvotes = approvedProjects.reduce(
@@ -396,7 +348,7 @@ export default async function BuilderProfilePage({
                                         <span>Joined</span>
                                     </dt>
                                     <dd className="font-mono text-foreground">
-                                        {formatMemberSince(profile.created_at)}
+                                        {formatMonthYear(profile.created_at)}
                                     </dd>
                                 </div>
                             </dl>
@@ -468,7 +420,7 @@ export default async function BuilderProfilePage({
                                     <FolderGit2 className="size-3.5" />
                                 </div>
                                 <p className="mt-1.5 font-mono text-xl font-medium text-foreground">
-                                    {approvedProjects.length}
+                                    {approvedCount}
                                 </p>
                             </div>
 
@@ -501,6 +453,10 @@ export default async function BuilderProfilePage({
                                     {openCollaborations}
                                 </p>
                             </div>
+                            <p className="col-span-2 bg-card px-4 py-2 font-mono text-[10px] leading-relaxed text-muted-foreground">
+                                Upvotes, stars, collaborations, and stack reflect
+                                the latest 36 verified builds.
+                            </p>
                         </section>
 
                         {/* Auto-Aggregated Stack & Craft */}
@@ -537,16 +493,23 @@ export default async function BuilderProfilePage({
                     </aside>
 
                     {/* RIGHT 8 COLUMNS: Tabbed Projects, Collaborations, Upvotes & Private Queue */}
-                    <main className="lg:col-span-8">
+                    <section
+                        className="lg:col-span-8"
+                        aria-label="Builder Projects"
+                    >
                         <ProfileProjectsTabs
                             username={profile.username}
                             isOwner={isOwner}
+                            canViewUpvoted={canViewUpvoted}
                             canViewQueue={canViewQueue}
+                            approvedCount={approvedCount}
+                            queueCount={canViewQueue ? queueCount : 0}
+                            upvotedCount={upvotedCount}
                             approvedProjects={approvedProjects}
                             queueProjects={queueProjects}
                             upvotedProjects={upvotedProjects}
                         />
-                    </main>
+                    </section>
                 </div>
             </div>
         </div>
