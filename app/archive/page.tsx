@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FolderGit2, Plus } from "lucide-react";
+import { redirect } from "next/navigation";
+import { AlertTriangle, FolderGit2, Plus } from "lucide-react";
 import { SITE_CONFIG } from "@/config/constants";
 import { createClient, getSupabaseServerEnv } from "@/lib/supabase/server";
+import { buildArchiveHref } from "@/lib/utils/archive-params";
+import {
+  fetchArchiveFacets,
+  PROJECT_CARD_SELECT,
+} from "@/lib/supabase/queries";
 import {
   ARCHIVE_PAGE_SIZE,
   countActiveFilters,
@@ -13,7 +19,7 @@ import {
 import { ArchiveShell } from "@/components/archive/archive-shell";
 import { ProjectCard } from "@/components/archive/project-card";
 import { ArchivePagination } from "@/components/archive/archive-pagination";
-import type { ProjectWithAuthor } from "@/types/database";
+import type { ProjectCardItem } from "@/types/database";
 
 export const metadata: Metadata = {
   title: "The Archive",
@@ -28,148 +34,128 @@ export const metadata: Metadata = {
 };
 
 interface ArchiveDataResult {
-  projects: ProjectWithAuthor[];
+  projects: ProjectCardItem[];
   totalMatching: number;
   facets: ArchiveFacets;
+  error: Error | null;
 }
-
-const EMPTY_FACETS: ArchiveFacets = {
-  totalApproved: 0,
-  contributorsCount: 0,
-  featuredCount: 0,
-  byUniversity: {},
-  byCategory: {},
-};
 
 async function fetchArchiveData(
   filters: ArchiveFilters
 ): Promise<ArchiveDataResult> {
   const { url, key } = getSupabaseServerEnv();
   if (!url || !key) {
-    return { projects: [], totalMatching: 0, facets: EMPTY_FACETS };
+    return {
+      projects: [],
+      totalMatching: 0,
+      facets: {
+        totalApproved: 0,
+        contributorsCount: 0,
+        featuredCount: 0,
+        byUniversity: {},
+        byCategory: {},
+      },
+      error: new Error("Supabase environment variables are not configured."),
+    };
   }
 
-  const supabase = await createClient();
+  try {
+    const supabase = await createClient();
 
-  // 1. Build Filtered & Paginated Query
-  let query = supabase
-    .from("projects")
-    .select(
-      `
-      *,
-      profiles:owner_id (
-        username,
-        full_name,
-        avatar_url,
-        university
-      )
-    `,
-      { count: "exact" }
-    )
-    .eq("is_approved", true);
+    // 1. Build Filtered & Paginated Query
+    let query = supabase
+      .from("projects")
+      .select(PROJECT_CARD_SELECT, { count: "exact" })
+      .eq("is_approved", true);
 
-  if (filters.uni) {
-    query = query.eq("university", filters.uni);
-  }
-
-  if (filters.cat) {
-    query = query.eq("category", filters.cat);
-  }
-
-  if (filters.contributors) {
-    query = query.eq("looking_for_contributors", true);
-  }
-
-  if (filters.featured) {
-    query = query.eq("is_featured", true);
-  }
-
-  if (filters.role) {
-    query = query.contains("needed_roles", [filters.role]);
-  }
-
-  if (filters.q) {
-    const safeQ = filters.q
-      .replace(/["\\(),%]/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    if (safeQ) {
-      query = query.or(
-        `search_vector.wfts(english)."${safeQ}",title.ilike."%${safeQ}%",tagline.ilike."%${safeQ}%"`
-      );
+    if (filters.uni) {
+      query = query.eq("university", filters.uni);
     }
+
+    if (filters.cat) {
+      query = query.eq("category", filters.cat);
+    }
+
+    if (filters.contributors) {
+      query = query.eq("looking_for_contributors", true);
+    }
+
+    if (filters.featured) {
+      query = query.eq("is_featured", true);
+    }
+
+    if (filters.role) {
+      query = query.contains("needed_roles", [filters.role]);
+    }
+
+    if (filters.q) {
+      const safeQ = filters.q
+        .replace(/["\\(),%]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (safeQ) {
+        query = query.or(
+          `search_vector.wfts(english)."${safeQ}",title.ilike."%${safeQ}%",tagline.ilike."%${safeQ}%"`
+        );
+      }
+    }
+
+    // Apply Sort Order
+    switch (filters.sort) {
+      case "newest":
+        query = query.order("created_at", { ascending: false });
+        break;
+      case "upvotes":
+        query = query
+          .order("upvote_count", { ascending: false })
+          .order("created_at", { ascending: false });
+        break;
+      case "stars":
+        query = query
+          .order("github_stars", { ascending: false })
+          .order("created_at", { ascending: false });
+        break;
+      case "featured":
+      default:
+        query = query
+          .order("is_featured", { ascending: false })
+          .order("created_at", { ascending: false });
+        break;
+    }
+
+    const from = (filters.page - 1) * ARCHIVE_PAGE_SIZE;
+    const to = from + ARCHIVE_PAGE_SIZE - 1;
+    query = query.range(from, to);
+
+    const [projectsRes, facetResult] = await Promise.all([
+      query,
+      fetchArchiveFacets(),
+    ]);
+
+    return {
+      projects: (projectsRes.data as unknown as ProjectCardItem[] | null) ?? [],
+      totalMatching: projectsRes.count ?? 0,
+      facets: facetResult.facets,
+      error: projectsRes.error
+        ? new Error(projectsRes.error.message)
+        : facetResult.error,
+    };
+  } catch (error) {
+    return {
+      projects: [],
+      totalMatching: 0,
+      facets: {
+        totalApproved: 0,
+        contributorsCount: 0,
+        featuredCount: 0,
+        byUniversity: {},
+        byCategory: {},
+      },
+      error:
+        error instanceof Error ? error : new Error("Failed to load the archive."),
+    };
   }
-
-  // Apply Sort Order
-  switch (filters.sort) {
-    case "newest":
-      query = query.order("created_at", { ascending: false });
-      break;
-    case "upvotes":
-      query = query
-        .order("upvote_count", { ascending: false })
-        .order("created_at", { ascending: false });
-      break;
-    case "stars":
-      query = query
-        .order("github_stars", { ascending: false })
-        .order("created_at", { ascending: false });
-      break;
-    case "featured":
-    default:
-      query = query
-        .order("is_featured", { ascending: false })
-        .order("created_at", { ascending: false });
-      break;
-  }
-
-  const from = (filters.page - 1) * ARCHIVE_PAGE_SIZE;
-  const to = from + ARCHIVE_PAGE_SIZE - 1;
-  query = query.range(from, to);
-
-  // 2. Lightweight Facet Query (Only 4 tiny columns for sidebar counts)
-  const facetQuery = supabase
-    .from("projects")
-    .select("university, category, looking_for_contributors, is_featured")
-    .eq("is_approved", true);
-
-  const [projectsRes, facetsRes] = await Promise.all([query, facetQuery]);
-
-  const facetRows =
-    (facetsRes.data as Array<{
-      university: string;
-      category: string;
-      looking_for_contributors: boolean;
-      is_featured: boolean;
-    }> | null) ?? [];
-
-  const facets: ArchiveFacets = {
-    totalApproved: facetRows.length,
-    contributorsCount: 0,
-    featuredCount: 0,
-    byUniversity: {},
-    byCategory: {},
-  };
-
-  for (const row of facetRows) {
-    if (row.looking_for_contributors) facets.contributorsCount++;
-    if (row.is_featured) facets.featuredCount++;
-    facets.byUniversity[row.university] =
-      (facets.byUniversity[row.university] ?? 0) + 1;
-    facets.byCategory[row.category] =
-      (facets.byCategory[row.category] ?? 0) + 1;
-  }
-
-  if (projectsRes.error) {
-    return { projects: [], totalMatching: 0, facets };
-  }
-
-  return {
-    projects: (projectsRes.data as unknown as ProjectWithAuthor[]) ?? [],
-    totalMatching: projectsRes.count ?? 0,
-    facets,
-  };
 }
 
 interface ArchivePageProps {
@@ -180,9 +166,38 @@ export default async function ArchivePage({ searchParams }: ArchivePageProps) {
   const rawParams = await searchParams;
   const filters = parseArchiveSearchParams(rawParams);
 
-  const { projects, totalMatching, facets } = await fetchArchiveData(filters);
+  const { projects, totalMatching, facets, error } =
+    await fetchArchiveData(filters);
+
+  if (error) {
+    console.error("[archive] failed to load archive data", error);
+    return (
+      <div className="lyceum-marble-sheen">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+          <div className="rounded-md border border-border bg-card p-6 sm:p-8">
+            <AlertTriangle className="size-5 text-muted-foreground" />
+            <h1 className="mt-4 font-serif text-xl text-foreground">
+              Archive temporarily unavailable
+            </h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              We could not load verified builds. Please retry in a moment.
+            </p>
+            <Link
+              href="/archive"
+              className="mt-5 inline-flex h-9 items-center rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+            >
+              Retry
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const totalPages = Math.max(1, Math.ceil(totalMatching / ARCHIVE_PAGE_SIZE));
+  if (totalMatching > 0 && filters.page > totalPages) {
+    redirect(buildArchiveHref(filters, { page: totalPages }));
+  }
   const currentPage = Math.min(filters.page, totalPages);
   const showingFrom =
     totalMatching === 0 ? 0 : (currentPage - 1) * ARCHIVE_PAGE_SIZE + 1;

@@ -99,6 +99,7 @@ export async function toggleUpvoteAction(
     .maybeSingle();
 
   revalidatePath("/");
+  revalidatePath("/archive");
   revalidatePath(`/p/${slug}`);
 
   return {

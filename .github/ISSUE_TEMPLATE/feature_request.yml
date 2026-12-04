@@ -1,0 +1,28 @@
+name: Feature request
+description: Propose a focused improvement to Project Lyceum.
+title: "[Feature]: "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What user problem or unmet need should this address?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe the smallest useful solution.
+    validations:
+      required: true
+  - type: checkboxes
+    id: alignment
+    attributes:
+      label: $0-Cost and Monochrome Alignment
+      description: Confirm this proposal respects the project constraints.
+      options:
+        - label: This can be delivered within the $0-cost production constraint.
+          required: true
+        - label: This aligns with the Monochrome Stone & Marble design system.
+          required: true

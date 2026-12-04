@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,6 +21,7 @@ import { getUniversityShort } from "@/config/constants";
 import { updateUserRoleAction } from "@/app/admin/actions";
 import type { Profile, UserRole } from "@/types/database";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/utils/format-date";
 
 export type AdminUserRoleFilter = "all" | UserRole;
 
@@ -58,14 +59,6 @@ function buildUsersHref(
   return qs ? `/admin/users?${qs}` : "/admin/users";
 }
 
-function formatJoined(iso: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date(iso));
-}
-
 export function UsersManager({
   profiles,
   currentAdminId,
@@ -78,16 +71,19 @@ export function UsersManager({
   const router = useRouter();
   const [isNavigating, startTransition] = useTransition();
 
-  const [searchDraft, setSearchDraft] = useState(currentQuery);
+  const [searchState, setSearchState] = useState({
+    query: currentQuery,
+    draft: currentQuery,
+  });
+  if (searchState.query !== currentQuery) {
+    setSearchState({ query: currentQuery, draft: currentQuery });
+  }
+  const searchDraft = searchState.draft;
   const [busyId, setBusyId] = useState<string | null>(null);
   const [banner, setBanner] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
-
-  useEffect(() => {
-    setSearchDraft(currentQuery);
-  }, [currentQuery]);
 
   function navigateTo(role: AdminUserRoleFilter, q: string, page: number) {
     startTransition(() => {
@@ -161,7 +157,9 @@ export function UsersManager({
           <input
             type="text"
             value={searchDraft}
-            onChange={(e) => setSearchDraft(e.target.value)}
+            onChange={(e) =>
+              setSearchState({ query: currentQuery, draft: e.target.value })
+            }
             placeholder="Search @username or name..."
             className="h-9 w-full rounded-md border border-border bg-background pl-8 pr-8 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-foreground/40 focus:outline-none"
           />
@@ -170,7 +168,7 @@ export function UsersManager({
               type="button"
               aria-label="Clear search"
               onClick={() => {
-                setSearchDraft("");
+                setSearchState({ query: currentQuery, draft: "" });
                 navigateTo(currentRoleFilter, "", 1);
               }}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
@@ -276,7 +274,13 @@ export function UsersManager({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2.5 font-mono text-[11px] text-muted-foreground">
-                        <span>@{profile.username}</span>
+                        <Link
+                          href={`/@${profile.username}`}
+                          target="_blank"
+                          className="transition-colors hover:text-foreground"
+                        >
+                          @{profile.username}
+                        </Link>
                         <span>·</span>
                         <span>{getUniversityShort(profile.university)}</span>
                         <span>·</span>
@@ -285,7 +289,7 @@ export function UsersManager({
                           {profile.build_count === 1 ? "build" : "builds"}
                         </span>
                         <span>·</span>
-                        <span>Joined {formatJoined(profile.created_at)}</span>
+                        <span>Joined {formatDate(profile.created_at)}</span>
                       </div>
                     </div>
                   </div>

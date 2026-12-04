@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDownWideNarrow, Loader2, SlidersHorizontal, X } from "lucide-react";
 import { getUniversityShort } from "@/config/constants";
@@ -12,6 +12,7 @@ import {
   type ArchiveSortOption,
 } from "@/lib/utils/archive-params";
 import { ArchiveFilterPanel } from "@/components/archive/archive-filter-panel";
+import { useFocusTrap } from "@/lib/hooks/use-focus-trap";
 
 interface ArchiveShellProps {
   filters: ArchiveFilters;
@@ -40,26 +41,10 @@ export function ArchiveShell({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const drawerRef = useRef<HTMLDivElement>(null);
 
   const activeCount = countActiveFilters(filters);
-
-  // Lock body scroll & support Escape key when mobile drawer is open
-  useEffect(() => {
-    if (!mobileDrawerOpen) return;
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setMobileDrawerOpen(false);
-    }
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [mobileDrawerOpen]);
+  useFocusTrap(drawerRef, mobileDrawerOpen, () => setMobileDrawerOpen(false));
 
   function navigateWith(overrides: Partial<ArchiveFilters>) {
     const href = buildArchiveHref(filters, overrides);
@@ -93,18 +78,25 @@ export function ArchiveShell({
           className="fixed inset-0 z-50 flex lg:hidden"
           role="dialog"
           aria-modal="true"
-          aria-label="Filter Archive"
+          aria-labelledby="archive-filter-dialog-title"
         >
           {/* Backdrop */}
-          <div
+          <button
+            type="button"
+            aria-label="Close archive filters"
             onClick={() => setMobileDrawerOpen(false)}
-            className="fixed inset-0 bg-background/80 backdrop-blur-sm"
+            className="fixed inset-0 cursor-default bg-background/80 backdrop-blur-sm"
           />
 
           {/* Drawer Sheet */}
-          <div className="relative z-10 flex h-full w-full max-w-xs flex-col border-r border-border bg-card shadow-2xl">
+          <div
+            id="archive-filter-drawer"
+            ref={drawerRef}
+            tabIndex={-1}
+            className="relative z-10 flex h-full w-full max-w-xs flex-col border-r border-border bg-card shadow-2xl outline-none"
+          >
             <div className="flex items-center justify-between border-b border-border px-5 py-4">
-              <span className="font-serif text-sm font-medium tracking-[0.14em] uppercase text-foreground">
+              <span id="archive-filter-dialog-title" className="font-serif text-sm font-medium tracking-[0.14em] uppercase text-foreground">
                 Refine Archive
               </span>
               <button
@@ -150,6 +142,8 @@ export function ArchiveShell({
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
+              aria-expanded={mobileDrawerOpen}
+              aria-controls="archive-filter-drawer"
               className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-accent lg:hidden"
             >
               <SlidersHorizontal className="size-3.5" />

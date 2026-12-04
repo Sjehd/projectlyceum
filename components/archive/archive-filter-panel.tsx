@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { RotateCcw, Search, Sparkles, Users, X } from "lucide-react";
 import {
   CONTRIBUTOR_ROLES,
@@ -29,12 +29,14 @@ export function ArchiveFilterPanel({
   onUpdate,
   onResetAll,
 }: ArchiveFilterPanelProps) {
-  const [searchDraft, setSearchDraft] = useState(filters.q);
-
-  // Sync draft when URL search changes externally (e.g. Reset or chip removal)
-  useEffect(() => {
-    setSearchDraft(filters.q);
-  }, [filters.q]);
+  const [searchState, setSearchState] = useState({
+    query: filters.q,
+    draft: filters.q,
+  });
+  if (searchState.query !== filters.q) {
+    setSearchState({ query: filters.q, draft: filters.q });
+  }
+  const searchDraft = searchState.draft;
 
   const activeCount = countActiveFilters(filters);
 
@@ -81,7 +83,9 @@ export function ArchiveFilterPanel({
             id="archive-search"
             type="text"
             value={searchDraft}
-            onChange={(e) => setSearchDraft(e.target.value)}
+            onChange={(e) =>
+              setSearchState({ query: filters.q, draft: e.target.value })
+            }
             placeholder="Title, stack, keyword..."
             className="h-9 w-full rounded-md border border-border bg-background pl-8 pr-8 text-xs text-foreground placeholder:text-muted-foreground/60 transition-colors focus:border-foreground/40 focus:outline-none"
           />
@@ -90,7 +94,7 @@ export function ArchiveFilterPanel({
               type="button"
               aria-label="Clear search"
               onClick={() => {
-                setSearchDraft("");
+                setSearchState({ query: filters.q, draft: "" });
                 if (filters.q) onUpdate({ q: "" });
               }}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"

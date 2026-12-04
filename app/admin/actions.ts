@@ -31,31 +31,76 @@ const roleUpdateSchema = z.object({
   newRole: z.enum(["builder", "moderator"]),
 });
 
-function extractThumbnailStoragePath(thumbnailUrl: string): string | null {
-  const marker = "/storage/v1/object/public/project-thumbnails/";
-  const idx = thumbnailUrl.indexOf(marker);
-  if (idx === -1) return null;
-
-  const rawPath = thumbnailUrl.slice(idx + marker.length).split("?")[0];
-  if (!rawPath) return null;
+function extractThumbnailStoragePath(
+  thumbnailUrl: string,
+  expectedOwnerId: string
+): string | null {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!supabaseUrl) return null;
 
   try {
-    return decodeURIComponent(rawPath);
+    const parsedUrl = new URL(thumbnailUrl);
+    const supabaseOrigin = new URL(supabaseUrl).origin;
+    const marker = "/storage/v1/object/public/project-thumbnails/";
+
+    if (
+      parsedUrl.origin !== supabaseOrigin ||
+      !parsedUrl.pathname.startsWith(marker)
+    ) {
+      return null;
+    }
+
+    const encodedPath = parsedUrl.pathname.slice(marker.length);
+    const objectPath = decodeURIComponent(encodedPath);
+    const segments = objectPath.split("/");
+
+    if (
+      !objectPath ||
+      objectPath.startsWith("/") ||
+      objectPath.includes("..") ||
+      segments[0] !== expectedOwnerId
+    ) {
+      return null;
+    }
+
+    return objectPath;
   } catch {
-    return rawPath;
+    return null;
   }
 }
 
-function revalidateModerationPaths(slug?: string | null) {
+function revalidateModerationPaths(
+  slug?: string | null,
+  ownerUsername?: string | null
+) {
   revalidatePath("/");
   revalidatePath("/archive");
+  revalidatePath("/submit");
   revalidatePath("/admin");
   revalidatePath("/admin/queue");
   revalidatePath("/admin/projects");
   revalidatePath("/admin/audit");
+  if (ownerUsername) {
+    revalidatePath(`/@${ownerUsername}`);
+  }
   if (slug) {
     revalidatePath(`/p/${slug}`);
   }
+}
+
+function getOwnerUsername(
+  profiles: { username: string } | { username: string }[] | null | undefined
+): string | null {
+  if (Array.isArray(profiles)) {
+    return profiles[0]?.username ?? null;
+  }
+  return profiles?.username ?? null;
+}
+
+function auditWarning(auditRecorded: boolean): string {
+  return auditRecorded
+    ? ""
+    : " Audit logging failed; please notify an administrator.";
 }
 
 /**
@@ -78,7 +123,7 @@ export async function approveProjectAction(
 
   const { data: target, error: fetchError } = await supabase
     .from("projects")
-    .select("id, slug, title, moderation_status")
+    .select("id, slug, title, moderation_status, profiles:owner_id(username)")
     .eq("id", parsedId.data)
     .maybeSingle();
 
@@ -86,7 +131,7 @@ export async function approveProjectAction(
     return { success: false, error: "Project not found." };
   }
 
-  const { error: updateError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from("projects")
     .update({
       is_approved: true,
@@ -95,7 +140,9 @@ export async function approveProjectAction(
       reviewed_by: staff.userId,
       reviewed_at: new Date().toISOString(),
     })
-    .eq("id", target.id);
+    .eq("id", target.id)
+    .eq("moderation_status", target.moderation_status)
+    .select("id");
 
   if (updateError) {
     return {
@@ -103,8 +150,14 @@ export async function approveProjectAction(
       error: updateError.message || "Failed to approve project.",
     };
   }
+  if (!updated?.length) {
+    return {
+      success: false,
+      error: "This build was already reviewed by another maintainer. Please refresh.",
+    };
+  }
 
-  await logAdminAction({
+  const auditRecorded = await logAdminAction({
     actorId: staff.userId,
     actorRole: staff.role,
     action: "project_approved",
@@ -117,11 +170,11 @@ export async function approveProjectAction(
     },
   });
 
-  revalidateModerationPaths(target.slug);
+  revalidateModerationPaths(target.slug, getOwnerUsername(target.profiles));
 
   return {
     success: true,
-    message: `"${target.title}" is now live in the public Archive.`,
+    message: `"${target.title}" is now live in the public Archive.${auditWarning(auditRecorded)}`,
   };
 }
 
@@ -149,7 +202,7 @@ export async function rejectProjectAction(
 
   const { data: target, error: fetchError } = await supabase
     .from("projects")
-    .select("id, slug, title, moderation_status")
+    .select("id, slug, title, moderation_status, profiles:owner_id(username)")
     .eq("id", parsed.data.projectId)
     .maybeSingle();
 
@@ -157,7 +210,7 @@ export async function rejectProjectAction(
     return { success: false, error: "Project not found." };
   }
 
-  const { error: updateError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from("projects")
     .update({
       is_approved: false,
@@ -167,7 +220,9 @@ export async function rejectProjectAction(
       reviewed_by: staff.userId,
       reviewed_at: new Date().toISOString(),
     })
-    .eq("id", target.id);
+    .eq("id", target.id)
+    .eq("moderation_status", target.moderation_status)
+    .select("id");
 
   if (updateError) {
     return {
@@ -175,8 +230,14 @@ export async function rejectProjectAction(
       error: updateError.message || "Failed to reject project.",
     };
   }
+  if (!updated?.length) {
+    return {
+      success: false,
+      error: "This build was already reviewed by another maintainer. Please refresh.",
+    };
+  }
 
-  await logAdminAction({
+  const auditRecorded = await logAdminAction({
     actorId: staff.userId,
     actorRole: staff.role,
     action: "project_rejected",
@@ -190,11 +251,11 @@ export async function rejectProjectAction(
     },
   });
 
-  revalidateModerationPaths(target.slug);
+  revalidateModerationPaths(target.slug, getOwnerUsername(target.profiles));
 
   return {
     success: true,
-    message: `"${target.title}" marked as needing revision.`,
+    message: `"${target.title}" marked as needing revision.${auditWarning(auditRecorded)}`,
   };
 }
 
@@ -218,7 +279,7 @@ export async function moveProjectToPendingAction(
 
   const { data: target, error: fetchError } = await supabase
     .from("projects")
-    .select("id, slug, title, moderation_status")
+    .select("id, slug, title, moderation_status, profiles:owner_id(username)")
     .eq("id", parsedId.data)
     .maybeSingle();
 
@@ -226,7 +287,7 @@ export async function moveProjectToPendingAction(
     return { success: false, error: "Project not found." };
   }
 
-  const { error: updateError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from("projects")
     .update({
       is_approved: false,
@@ -236,7 +297,9 @@ export async function moveProjectToPendingAction(
       reviewed_by: staff.userId,
       reviewed_at: new Date().toISOString(),
     })
-    .eq("id", target.id);
+    .eq("id", target.id)
+    .eq("moderation_status", target.moderation_status)
+    .select("id");
 
   if (updateError) {
     return {
@@ -244,8 +307,14 @@ export async function moveProjectToPendingAction(
       error: updateError.message || "Failed to unpublish project.",
     };
   }
+  if (!updated?.length) {
+    return {
+      success: false,
+      error: "This build was already reviewed by another maintainer. Please refresh.",
+    };
+  }
 
-  await logAdminAction({
+  const auditRecorded = await logAdminAction({
     actorId: staff.userId,
     actorRole: staff.role,
     action: "project_unpublished",
@@ -258,11 +327,11 @@ export async function moveProjectToPendingAction(
     },
   });
 
-  revalidateModerationPaths(target.slug);
+  revalidateModerationPaths(target.slug, getOwnerUsername(target.profiles));
 
   return {
     success: true,
-    message: `"${target.title}" moved back to the pending queue.`,
+    message: `"${target.title}" moved back to the pending queue.${auditWarning(auditRecorded)}`,
   };
 }
 
@@ -287,7 +356,7 @@ export async function toggleFeatureProjectAction(
 
   const { data: target, error: fetchError } = await supabase
     .from("projects")
-    .select("id, slug, title, is_approved, is_featured")
+    .select("id, slug, title, is_approved, is_featured, profiles:owner_id(username)")
     .eq("id", parsedId.data)
     .maybeSingle();
 
@@ -302,12 +371,15 @@ export async function toggleFeatureProjectAction(
     };
   }
 
-  const { error: updateError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from("projects")
     .update({
       is_featured: nextFeatured,
     })
-    .eq("id", target.id);
+    .eq("id", target.id)
+    .eq("is_approved", true)
+    .eq("is_featured", target.is_featured)
+    .select("id");
 
   if (updateError) {
     return {
@@ -315,8 +387,14 @@ export async function toggleFeatureProjectAction(
       error: updateError.message || "Failed to update featured status.",
     };
   }
+  if (!updated?.length) {
+    return {
+      success: false,
+      error: "This build was already reviewed by another maintainer. Please refresh.",
+    };
+  }
 
-  await logAdminAction({
+  const auditRecorded = await logAdminAction({
     actorId: staff.userId,
     actorRole: staff.role,
     action: nextFeatured ? "project_featured" : "project_unfeatured",
@@ -326,13 +404,13 @@ export async function toggleFeatureProjectAction(
     metadata: { slug: target.slug },
   });
 
-  revalidateModerationPaths(target.slug);
+  revalidateModerationPaths(target.slug, getOwnerUsername(target.profiles));
 
   return {
     success: true,
     message: nextFeatured
-      ? `"${target.title}" is now featured.`
-      : `"${target.title}" removed from featured.`,
+      ? `"${target.title}" is now featured.${auditWarning(auditRecorded)}`
+      : `"${target.title}" removed from featured.${auditWarning(auditRecorded)}`,
   };
 }
 
@@ -359,7 +437,7 @@ export async function deleteProjectPermanentlyAction(
 
   const { data: target, error: fetchError } = await supabase
     .from("projects")
-    .select("id, slug, title, owner_id, thumbnail_url")
+    .select("id, slug, title, owner_id, thumbnail_url, profiles:owner_id(username)")
     .eq("id", parsedId.data)
     .maybeSingle();
 
@@ -380,12 +458,15 @@ export async function deleteProjectPermanentlyAction(
   }
 
   // Clean up hosted WebP thumbnail so storage stays lean on free tier
-  const storagePath = extractThumbnailStoragePath(target.thumbnail_url);
+  const storagePath = extractThumbnailStoragePath(
+    target.thumbnail_url,
+    target.owner_id
+  );
   if (storagePath) {
     await supabase.storage.from("project-thumbnails").remove([storagePath]);
   }
 
-  await logAdminAction({
+  const auditRecorded = await logAdminAction({
     actorId: admin.userId,
     actorRole: admin.role,
     action: "project_deleted",
@@ -399,11 +480,11 @@ export async function deleteProjectPermanentlyAction(
     },
   });
 
-  revalidateModerationPaths(target.slug);
+  revalidateModerationPaths(target.slug, getOwnerUsername(target.profiles));
 
   return {
     success: true,
-    message: `"${target.title}" was permanently deleted.`,
+    message: `"${target.title}" was permanently deleted.${auditWarning(auditRecorded)}`,
   };
 }
 
@@ -475,7 +556,7 @@ export async function updateUserRoleAction(
     };
   }
 
-  await logAdminAction({
+  const auditRecorded = await logAdminAction({
     actorId: admin.userId,
     actorRole: admin.role,
     action:
@@ -499,8 +580,9 @@ export async function updateUserRoleAction(
   return {
     success: true,
     message:
-      parsed.data.newRole === "moderator"
+      (parsed.data.newRole === "moderator"
         ? `@${targetProfile.username} promoted to Community Moderator.`
-        : `@${targetProfile.username} returned to standard Builder role.`,
+        : `@${targetProfile.username} returned to standard Builder role.`) +
+      auditWarning(auditRecorded),
   };
 }

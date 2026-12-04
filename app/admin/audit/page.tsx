@@ -9,8 +9,10 @@ import {
 } from "lucide-react";
 import { requireStaff } from "@/lib/auth/admin";
 import { createClient } from "@/lib/supabase/server";
+import { AdminErrorState } from "@/components/admin/admin-error-state";
 import type { AdminAuditLogWithActor } from "@/types/database";
 import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils/format-date";
 
 export const metadata: Metadata = {
   title: "Audit Log",
@@ -49,16 +51,6 @@ function buildAuditHref(
   if (page > 1) params.set("page", String(page));
   const qs = params.toString();
   return qs ? `/admin/audit?${qs}` : "/admin/audit";
-}
-
-function formatTimestamp(iso: string): string {
-  return new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(iso));
 }
 
 function formatActionLabel(action: string): string {
@@ -119,10 +111,13 @@ export default async function AdminAuditPage({
 
   const { data, count, error } = await query;
 
-  const logs = error
-    ? []
-    : ((data as unknown as AdminAuditLogWithActor[] | null) ?? []);
-  const totalCount = error ? 0 : (count ?? 0);
+  if (error) {
+    console.error("[admin/audit] failed to load audit log", error);
+    return <AdminErrorState href="/admin/audit" />;
+  }
+
+  const logs = (data as unknown as AdminAuditLogWithActor[] | null) ?? [];
+  const totalCount = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
 
@@ -256,13 +251,22 @@ export default async function AdminAuditPage({
                         <span>{entry.actor_role}</span>
                       </span>
 
-                      <span className="font-mono text-[11px] text-foreground">
-                        @{entry.profiles?.username || "system"}
-                      </span>
+                      {entry.profiles?.username ? (
+                        <Link
+                          href={`/@${entry.profiles.username}`}
+                          className="font-mono text-[11px] text-foreground transition-colors hover:text-primary"
+                        >
+                          @{entry.profiles.username}
+                        </Link>
+                      ) : (
+                        <span className="font-mono text-[11px] text-foreground">
+                          system
+                        </span>
+                      )}
                     </div>
 
                     <span className="font-mono text-[11px] text-muted-foreground">
-                      {formatTimestamp(entry.created_at)}
+                      {formatDateTime(entry.created_at)}
                     </span>
                   </div>
 

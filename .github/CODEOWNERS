@@ -9,6 +9,6 @@
 # Critical Governance, CI, Security & Database Schema Paths (BDFL Exclusive)
 /.github/ @senulahesara
 /supabase/ @senulahesara
-/middleware.ts @senulahesara
+/proxy.ts @senulahesara
 /GOVERNANCE.md @senulahesara
 /LICENSE @senulahesara

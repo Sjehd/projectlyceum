@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Edit3, Loader2, X } from "lucide-react";
 import { UNIVERSITIES, type UniversityId } from "@/config/constants";
 import { updateProfileAction } from "@/app/[handle]/actions";
 import type { Profile } from "@/types/database";
+import { useFocusTrap } from "@/lib/hooks/use-focus-trap";
 
 interface EditProfileModalProps {
   profile: Profile;
@@ -14,6 +15,7 @@ interface EditProfileModalProps {
 export function EditProfileModal({ profile }: EditProfileModalProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const modalRef = useRef<HTMLDivElement>(null);
 
   const [username, setUsername] = useState(profile.username);
   const [fullName, setFullName] = useState(profile.full_name || "");
@@ -31,22 +33,9 @@ export function EditProfileModal({ profile }: EditProfileModalProps) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  useEffect(() => {
-    if (!open) return;
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && !saving) setOpen(false);
-    }
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, saving]);
+  useFocusTrap(modalRef, open, () => {
+    if (!saving) setOpen(false);
+  });
 
   function openModal() {
     setUsername(profile.username);
@@ -118,24 +107,30 @@ export function EditProfileModal({ profile }: EditProfileModalProps) {
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Edit Builder Profile"
+          aria-labelledby="edit-profile-dialog-title"
         >
           {/* Backdrop */}
-          <div
+          <button
+            type="button"
+            aria-label="Close profile editor"
             onClick={() => {
               if (!saving) setOpen(false);
             }}
-            className="fixed inset-0 bg-background/80 backdrop-blur-sm"
+            className="fixed inset-0 cursor-default bg-background/80 backdrop-blur-sm"
           />
 
           {/* Modal Sheet */}
-          <div className="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-md border border-border bg-card shadow-2xl">
+          <div
+            ref={modalRef}
+            tabIndex={-1}
+            className="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-md border border-border bg-card shadow-2xl outline-none"
+          >
             <div className="flex items-center justify-between border-b border-border px-6 py-4">
               <div>
                 <p className="font-mono text-[10px] tracking-[0.18em] uppercase text-muted-foreground">
                   Builder Identity
                 </p>
-                <h2 className="mt-0.5 font-serif text-base font-medium tracking-[0.06em] uppercase text-foreground">
+                <h2 id="edit-profile-dialog-title" className="mt-0.5 font-serif text-base font-medium tracking-[0.06em] uppercase text-foreground">
                   Edit Profile
                 </h2>
               </div>

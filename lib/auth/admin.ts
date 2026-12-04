@@ -141,10 +141,10 @@ export async function logAdminAction(params: {
   targetId: string;
   targetLabel?: string;
   metadata?: Record<string, unknown>;
-}): Promise<void> {
+}): Promise<boolean> {
   try {
     const supabase = await createClient();
-    await supabase.from("admin_audit_logs").insert({
+    const { error } = await supabase.from("admin_audit_logs").insert({
       actor_id: params.actorId,
       actor_role: params.actorRole,
       action: params.action,
@@ -153,7 +153,20 @@ export async function logAdminAction(params: {
       target_label: params.targetLabel ?? null,
       metadata: params.metadata ?? {},
     });
-  } catch {
-    // Non-blocking audit logging
+    if (error) {
+      console.error("[audit] failed to record action", {
+        action: params.action,
+        error,
+      });
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error("[audit] failed to record action", {
+      action: params.action,
+      error,
+    });
+    return false;
   }
 }

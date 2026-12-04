@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { SITE_CONFIG } from "@/config/constants";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
@@ -6,23 +7,23 @@ export async function GET(request: Request) {
   const code = searchParams.get("code");
   const next = searchParams.get("next") ?? "/";
 
-  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const safeNext =
+    next.startsWith("/") &&
+    !next.startsWith("//") &&
+    !next.includes("\\")
+      ? next
+      : "/";
 
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error) {
-      const forwardedHost = request.headers.get("x-forwarded-host");
       const isLocalEnv = process.env.NODE_ENV === "development";
-
-      if (isLocalEnv) {
-        return NextResponse.redirect(`${origin}${safeNext}`);
-      }
-      if (forwardedHost) {
-        return NextResponse.redirect(`https://${forwardedHost}${safeNext}`);
-      }
-      return NextResponse.redirect(`${origin}${safeNext}`);
+      const redirectOrigin = isLocalEnv
+        ? origin
+        : new URL(SITE_CONFIG.url).origin;
+      return NextResponse.redirect(`${redirectOrigin}${safeNext}`);
     }
   }
 

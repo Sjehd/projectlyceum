@@ -2,10 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, ChevronUp, Sparkles, Star, Users } from "lucide-react";
 import { getUniversityShort } from "@/config/constants";
-import type { ProjectWithAuthor } from "@/types/database";
+import type { ProjectCardItem } from "@/types/database";
 
 interface ProjectCardProps {
-  project: ProjectWithAuthor;
+  project: ProjectCardItem;
 }
 
 export function ProjectCard({ project }: ProjectCardProps) {
@@ -110,9 +110,16 @@ export function ProjectCard({ project }: ProjectCardProps) {
 
         {/* Footer */}
         <div className="mt-auto flex items-center justify-between border-t border-border pt-4 mt-5 text-xs text-muted-foreground">
-          <span className="truncate font-mono text-[11px]">
-            @{project.profiles?.username || "builder"}
-          </span>
+          {project.profiles?.username ? (
+            <Link
+              href={`/@${project.profiles.username}`}
+              className="truncate font-mono text-[11px] transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              @{project.profiles.username}
+            </Link>
+          ) : (
+            <span className="truncate font-mono text-[11px]">builder</span>
+          )}
 
           <div className="flex shrink-0 items-center gap-3">
             {project.github_stars > 0 && (

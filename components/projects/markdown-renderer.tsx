@@ -6,9 +6,9 @@ interface MarkdownRendererProps {
 
 function renderInline(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];
-  // Matches: [label](https://...), `code`, **bold**, *italic*
+  // Matches escaped Markdown characters, safe links, code, bold, and italic.
   const tokenRegex =
-    /(\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*)/g;
+    /(\\([*_`\[\]\\])|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*)/g;
 
   let lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -19,44 +19,46 @@ function renderInline(text: string): ReactNode[] {
       nodes.push(text.slice(lastIndex, match.index));
     }
 
-    if (match[2] && match[3]) {
+    if (match[2]) {
+      nodes.push(match[2]);
+    } else if (match[3] && match[4]) {
       // Safe external link (http/https only)
       nodes.push(
         <a
           key={`lnk-${keyIndex++}`}
-          href={match[3]}
+          href={match[4]}
           target="_blank"
           rel="noreferrer noopener"
-          className="text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
+          className="break-words text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
         >
-          {match[2]}
+          {match[3]}
         </a>
       );
-    } else if (match[4]) {
+    } else if (match[5]) {
       // Inline code
       nodes.push(
         <code
           key={`code-${keyIndex++}`}
           className="rounded-sm border border-border bg-background px-1.5 py-0.5 font-mono text-[12px] text-foreground"
         >
-          {match[4]}
+          {match[5]}
         </code>
       );
-    } else if (match[5]) {
+    } else if (match[6]) {
       // Bold
       nodes.push(
         <strong
           key={`bold-${keyIndex++}`}
           className="font-semibold text-foreground"
         >
-          {match[5]}
+          {match[6]}
         </strong>
       );
-    } else if (match[6]) {
+    } else if (match[7]) {
       // Italic
       nodes.push(
         <em key={`em-${keyIndex++}`} className="italic text-foreground/90">
-          {match[6]}
+          {match[7]}
         </em>
       );
     }
@@ -69,6 +71,23 @@ function renderInline(text: string): ReactNode[] {
   }
 
   return nodes;
+}
+
+function parseTableRow(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((cell) => cell.trim());
+}
+
+function isTableStart(lines: string[], index: number): boolean {
+  return (
+    index + 1 < lines.length &&
+    lines[index].includes("|") &&
+    /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?$/.test(lines[index + 1].trim())
+  );
 }
 
 export function MarkdownRenderer({ content }: MarkdownRendererProps) {
@@ -125,6 +144,55 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
       continue;
     }
 
+    // GFM-style pipe table.
+    if (isTableStart(lines, i)) {
+      const headers = parseTableRow(lines[i]);
+      i += 2;
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].includes("|") && lines[i].trim()) {
+        rows.push(parseTableRow(lines[i]));
+        i++;
+      }
+
+      blocks.push(
+        <div
+          key={`table-${blockKey++}`}
+          className="my-5 max-w-full overflow-x-auto rounded-md border border-border"
+        >
+          <table className="w-full min-w-max border-collapse text-left text-xs">
+            <thead className="bg-background">
+              <tr>
+                {headers.map((header, index) => (
+                  <th
+                    key={`th-${index}`}
+                    scope="col"
+                    className="border-b border-border px-3 py-2.5 font-mono font-medium text-foreground"
+                  >
+                    {renderInline(header)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, rowIndex) => (
+                <tr key={`tr-${rowIndex}`} className="border-b border-border last:border-b-0">
+                  {headers.map((_, columnIndex) => (
+                    <td
+                      key={`td-${rowIndex}-${columnIndex}`}
+                      className="px-3 py-2.5 align-top text-muted-foreground"
+                    >
+                      {renderInline(row[columnIndex] ?? "")}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+      continue;
+    }
+
     // Headings
     const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
     if (headingMatch) {
@@ -134,7 +202,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
         blocks.push(
           <h2
             key={`h-${blockKey++}`}
-            className="mt-8 mb-3 font-serif text-xl font-medium tracking-[0.04em] text-foreground first:mt-0"
+            className="mt-8 mb-3 break-words font-serif text-xl font-medium tracking-[0.04em] text-foreground first:mt-0"
           >
             {renderInline(text)}
           </h2>
@@ -143,7 +211,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
         blocks.push(
           <h3
             key={`h-${blockKey++}`}
-            className="mt-7 mb-2.5 border-b border-border pb-2 text-base font-semibold tracking-tight text-foreground first:mt-0"
+            className="mt-7 mb-2.5 break-words border-b border-border pb-2 text-base font-semibold tracking-tight text-foreground first:mt-0"
           >
             {renderInline(text)}
           </h3>
@@ -152,7 +220,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
         blocks.push(
           <h4
             key={`h-${blockKey++}`}
-            className="mt-5 mb-2 text-sm font-semibold tracking-tight text-foreground first:mt-0"
+            className="mt-5 mb-2 break-words text-sm font-semibold tracking-tight text-foreground first:mt-0"
           >
             {renderInline(text)}
           </h4>
@@ -172,7 +240,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
       blocks.push(
         <blockquote
           key={`bq-${blockKey++}`}
-          className="my-4 border-l-2 border-foreground/30 bg-background/60 py-2.5 pl-4 pr-3 text-sm italic leading-relaxed text-muted-foreground"
+          className="my-4 break-words border-l-2 border-foreground/30 bg-background/60 py-2.5 pl-4 pr-3 text-sm italic leading-relaxed text-muted-foreground"
         >
           {renderInline(quoteLines.join(" "))}
         </blockquote>
@@ -230,7 +298,8 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
       !lines[i].trim().startsWith(">") &&
       !/^[-*+]\s+/.test(lines[i].trim()) &&
       !/^\d+\.\s+/.test(lines[i].trim()) &&
-      !/^(-{3,}|\*{3,}|_{3,})$/.test(lines[i].trim())
+      !/^(-{3,}|\*{3,}|_{3,})$/.test(lines[i].trim()) &&
+      !isTableStart(lines, i)
     ) {
       paragraphLines.push(lines[i].trim());
       i++;
@@ -239,7 +308,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
     blocks.push(
       <p
         key={`p-${blockKey++}`}
-        className="my-4 text-sm leading-7 text-muted-foreground first:mt-0 last:mb-0"
+        className="my-4 break-words text-sm leading-7 text-muted-foreground first:mt-0 last:mb-0"
       >
         {renderInline(paragraphLines.join(" "))}
       </p>

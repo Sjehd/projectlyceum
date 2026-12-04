@@ -33,7 +33,7 @@ export async function createClient() {
             cookieStore.set(name, value, options)
           );
         } catch {
-          // Server Component context: session refresh is handled by middleware.ts
+          // Server Component context: session refresh is handled by proxy.ts
         }
       },
     },

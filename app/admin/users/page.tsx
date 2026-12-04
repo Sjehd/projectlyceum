@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireStaff } from "@/lib/auth/admin";
 import { createClient } from "@/lib/supabase/server";
 import { AdminAccessDenied } from "@/components/admin/admin-access-denied";
+import { AdminErrorState } from "@/components/admin/admin-error-state";
 import {
   UsersManager,
   type AdminUserRoleFilter,
@@ -72,17 +73,26 @@ export default async function AdminUsersPage({
   const to = from + PAGE_SIZE - 1;
   query = query.range(from, to);
 
-  const { data, count } = await query;
+  const { data, count, error } = await query;
+  if (error) {
+    console.error("[admin/users] failed to load profiles", error);
+    return <AdminErrorState href="/admin/users" />;
+  }
   const baseProfiles = (data as Profile[] | null) ?? [];
 
   // Count builds per profile on this page in a single lightweight query
   const countsByOwner = new Map<string, number>();
   if (baseProfiles.length > 0) {
     const ownerIds = baseProfiles.map((p) => p.id);
-    const { data: projectOwners } = await supabase
+    const { data: projectOwners, error: ownersError } = await supabase
       .from("projects")
       .select("owner_id")
       .in("owner_id", ownerIds);
+
+    if (ownersError) {
+      console.error("[admin/users] failed to load project ownership counts", ownersError);
+      return <AdminErrorState href="/admin/users" />;
+    }
 
     for (const row of projectOwners ?? []) {
       const id = (row as { owner_id: string }).owner_id;

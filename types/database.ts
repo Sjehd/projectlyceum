@@ -52,6 +52,34 @@ export interface ProjectWithAuthor extends Project {
   > | null;
 }
 
+export interface ProjectCardItem {
+  id: string;
+  slug: string;
+  owner_id: string;
+  title: string;
+  tagline: string;
+  thumbnail_url: string;
+  repo_url: string;
+  live_url: string | null;
+  university: string;
+  category: string;
+  tech_stack: string[];
+  github_stars: number;
+  license: string | null;
+  looking_for_contributors: boolean;
+  needed_roles: string[];
+  is_approved: boolean;
+  moderation_status: ModerationStatus;
+  rejection_reason: string | null;
+  is_featured: boolean;
+  upvote_count: number;
+  created_at: string;
+  profiles: Pick<
+    Profile,
+    "username" | "full_name" | "avatar_url" | "university"
+  > | null;
+}
+
 export interface AdminAuditLog {
   id: string;
   actor_id: string | null;
