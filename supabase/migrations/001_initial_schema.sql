@@ -543,3 +543,30 @@ FROM auth.users u
 LEFT JOIN public.profiles p ON p.id = u.id
 WHERE p.id IS NULL
 ON CONFLICT (id) DO NOTHING;
+
+
+-- 1. Schema Usage Permissions
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+
+-- 2. Profiles Table Grants (RLS still restricts edits strictly to row owner / admin)
+GRANT SELECT ON TABLE public.profiles TO anon;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.profiles TO authenticated;
+GRANT ALL ON TABLE public.profiles TO service_role;
+
+-- 3. Projects Table Grants (RLS & BDFL Trigger still enforce moderation security)
+GRANT SELECT ON TABLE public.projects TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.projects TO authenticated;
+GRANT ALL ON TABLE public.projects TO service_role;
+
+-- 4. Upvotes Table Grants (RLS restricts to 1 vote per user on approved projects)
+GRANT SELECT ON TABLE public.project_upvotes TO anon;
+GRANT SELECT, INSERT, DELETE ON TABLE public.project_upvotes TO authenticated;
+GRANT ALL ON TABLE public.project_upvotes TO service_role;
+
+-- 5. Security Helper Functions & Sequences
+GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.is_staff() TO anon, authenticated, service_role;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;
+
+-- 6. Reload Supabase PostgREST Schema Cache immediately
+NOTIFY pgrst, 'reload schema';

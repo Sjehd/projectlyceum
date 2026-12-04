@@ -58,7 +58,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       {/* Subtle Architectural Marble Light & Grid */}
       <div className="lyceum-marble-sheen border-b border-border">
         <div className="lyceum-grid-bg">
-          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
             <div className="max-w-3xl space-y-6">
               <div className="inline-flex items-center gap-2 rounded-md border border-border bg-card/90 px-3 py-1 font-mono text-[11px] tracking-[0.16em] uppercase text-muted-foreground">
                 <span className="size-1.5 rounded-full bg-primary" />
