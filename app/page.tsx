@@ -2,13 +2,17 @@ import Link from "next/link";
 import { connection } from "next/server";
 import {
   AlertTriangle,
+  Archive,
   ArrowUpRight,
   Compass,
+  GitBranch,
   Plus,
+  ShieldCheck,
   Users,
 } from "lucide-react";
 import { ProjectCard } from "@/components/archive/project-card";
-import { SITE_CONFIG, UNIVERSITIES } from "@/config/constants";
+import { LyceumLogo } from "@/components/brand/lyceum-logo";
+import { SITE_CONFIG } from "@/config/constants";
 import {
   fetchArchiveFacets,
   PROJECT_CARD_SELECT,
@@ -62,9 +66,7 @@ async function getHomeData(): Promise<{
       latest: (latestResult.data as unknown as ProjectCardItem[] | null) ?? [],
       totalApproved: facetResult.facets.totalApproved,
       contributorsCount: facetResult.facets.contributorsCount,
-      error: error
-        ? new Error(error.message)
-        : null,
+      error: error ? new Error(error.message) : null,
     };
   } catch (error) {
     return {
@@ -73,7 +75,9 @@ async function getHomeData(): Promise<{
       totalApproved: 0,
       contributorsCount: 0,
       error:
-        error instanceof Error ? error : new Error("Failed to load homepage data."),
+        error instanceof Error
+          ? error
+          : new Error("Failed to load homepage data."),
     };
   }
 }
@@ -109,27 +113,35 @@ export default async function HomePage() {
 
   return (
     <div className="relative overflow-hidden">
-      <div className="lyceum-marble-sheen border-b border-border">
-        <div className="lyceum-grid-bg">
-          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-            <div className="max-w-3xl space-y-6">
+      {/* Architectural Hero Section */}
+      <section className="lyceum-marble-sheen relative border-b border-border">
+        {/* Classical Fluted Colonnade Background Pattern */}
+        <div
+          aria-hidden="true"
+          className="lyceum-fluted-bg pointer-events-none absolute inset-0"
+        />
+
+        <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:py-24">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+            {/* Left Column: Editorial Copy & Primary Actions */}
+            <div className="space-y-6 lg:col-span-7 xl:col-span-8">
               <div className="inline-flex items-center gap-2 rounded-md border border-border bg-card/90 px-3 py-1 font-mono text-[11px] tracking-[0.16em] uppercase text-muted-foreground">
                 <span className="size-1.5 rounded-full bg-primary" />
                 <span>Open-Source Archive · Sri Lanka</span>
               </div>
 
-              <h1 className="font-serif text-4xl font-medium leading-[1.12] tracking-[0.04em] text-foreground sm:text-5xl md:text-6xl">
+              <h1 className="font-serif text-3xl font-medium leading-[1.12] tracking-[0.04em] text-foreground sm:text-5xl lg:text-[54px] xl:text-6xl">
                 {SITE_CONFIG.tagline}
               </h1>
 
-              <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+              <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base lg:text-lg">
                 A permanent, curated sanctuary for Sri Lankan university student
                 builders and independent makers to ship open-source work,
-                document raw ideas, and recruit collaborators—beyond fleeting
+                document raw ideas, and recruit collaborators-beyond fleeting
                 social feeds.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
                 <Link
                   href="/archive"
                   className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
@@ -145,57 +157,182 @@ export default async function HomePage() {
                   <Plus className="size-4" />
                   <span>Submit a Build</span>
                 </Link>
-
-                <a
-                  href={SITE_CONFIG.githubRepo}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-10 items-center gap-1.5 px-3 text-sm text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <span>GitHub</span>
-                  <ArrowUpRight className="size-4" />
-                </a>
               </div>
             </div>
 
-            <div className="mt-14 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-4">
-              <div className="bg-card px-5 py-4">
-                <p className="font-mono text-lg font-medium text-foreground">
-                  {data.totalApproved}
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Verified Builds
-                </p>
-              </div>
-              <div className="bg-card px-5 py-4">
-                <p className="font-mono text-lg font-medium text-foreground">
-                  {data.contributorsCount}
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Open Collaborations
-                </p>
-              </div>
-              <div className="bg-card px-5 py-4">
-                <p className="font-mono text-lg font-medium text-foreground">
-                  {UNIVERSITIES.length}
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Campuses &amp; Tracks
-                </p>
-              </div>
-              <div className="bg-card px-5 py-4">
-                <p className="font-mono text-lg font-medium text-foreground">
-                  AGPL-3.0
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Open-Source Core
-                </p>
+            {/* Right Column: Architectural Brand Emblem (Desktop Only) */}
+            <div
+              aria-hidden="true"
+              className="hidden items-center justify-center lg:col-span-5 lg:flex xl:col-span-4"
+            >
+              <div className="relative flex size-72 items-center justify-center xl:size-80">
+                {/* Outer Architectural Compass Ring */}
+                <div className="absolute inset-0 rounded-full border border-border/80" />
+                {/* Inner Dashed Stone Ring */}
+                <div className="absolute inset-5 rounded-full border border-dashed border-border/60" />
+                {/* Subtle Axial Hairlines */}
+                <div className="absolute inset-x-0 top-1/2 h-px bg-linear-to-r from-transparent via-border/70 to-transparent" />
+                <div className="absolute inset-y-0 left-1/2 w-px bg-linear-to-b from-transparent via-border/70 to-transparent" />
+                {/* Soft Marble Radial Depth */}
+                <div className="absolute inset-8 rounded-full bg-[radial-gradient(circle,rgba(250,250,250,0.06)_0%,transparent_72%)]" />
+
+                {/* Corner Monolith Ticks */}
+                <span className="absolute left-3 top-3 size-2.5 border-l border-t border-foreground/25" />
+                <span className="absolute right-3 top-3 size-2.5 border-r border-t border-foreground/25" />
+                <span className="absolute bottom-3 left-3 size-2.5 border-b border-l border-foreground/25" />
+                <span className="absolute bottom-3 right-3 size-2.5 border-b border-r border-foreground/25" />
+
+                {/* Center Emblem Surface */}
+                <div className="relative flex size-48 items-center justify-center rounded-md border border-border bg-card/85 shadow-2xl backdrop-blur-sm xl:size-52">
+                  <LyceumLogo size={148} className="opacity-95" />
+                </div>
+
+                {/* Subtle Bottom Architectural Stamp */}
+                <span className="absolute -bottom-3 rounded-sm border border-border bg-background px-2.5 py-0.5 font-mono text-[10px] tracking-[0.22em] uppercase text-muted-foreground">
+                  LYCEUM · LK
+                </span>
               </div>
             </div>
           </div>
-        </div>
-      </div>
 
+          {/* Metrics Strip */}
+          <div className="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border sm:mt-14 sm:grid-cols-4">
+            <div className="bg-card px-4 py-4 sm:px-5">
+              <p className="font-mono text-lg font-medium text-foreground">
+                {data.totalApproved}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Verified Builds
+              </p>
+            </div>
+            <div className="bg-card px-4 py-4 sm:px-5">
+              <p className="font-mono text-lg font-medium text-foreground">
+                {data.contributorsCount}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Open Collaborations
+              </p>
+            </div>
+            <div className="bg-card px-4 py-4 sm:px-5">
+              {/* Plain text placeholder until Sponsors module is added */}
+              <p className="font-mono text-lg font-medium text-foreground">
+                0
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Project Sponsors
+              </p>
+            </div>
+            <div className="bg-card px-4 py-4 sm:px-5">
+              <p className="font-mono text-lg font-medium text-foreground">
+                AGPL-3.0
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Open-Source Core
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+{/* Architectural Pillars / Feature Section */}
+      <section
+        aria-labelledby="lyceum-pillars-heading"
+        className="border-b border-border bg-background"
+      >
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
+          {/* Compact Section Header */}
+          <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="font-mono text-[11px] tracking-[0.18em] uppercase text-muted-foreground">
+                The Architecture
+              </p>
+              <h2
+                id="lyceum-pillars-heading"
+                className="mt-1 font-serif text-2xl font-medium tracking-[0.04em] text-foreground"
+              >
+                Built Beyond Ephemeral Feeds
+              </h2>
+            </div>
+
+            <p className="max-w-md text-xs leading-relaxed text-muted-foreground sm:text-right">
+              Everything student makers and independent builders need to archive
+              work, stay discoverable, and ship together.
+            </p>
+          </div>
+
+          {/* Hairline-Bordered 4-Pillar Grid */}
+          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                index: "01",
+                icon: Archive,
+                title: "Permanent Showcase",
+                description:
+                  "Great coursework and side projects shouldn't vanish in social feeds. Every build gets a permanent, indexed link filterable by campus and stack.",
+                meta: "PERMANENT /p/ SLUG",
+              },
+              {
+                index: "02",
+                icon: GitBranch,
+                title: "1-Click GitHub Sync",
+                description:
+                  "Import any public repository in seconds—tech stack, stars, license, and README sync automatically with crisp client-side WebP thumbnails.",
+                meta: "GITHUB API · WEBP",
+              },
+              {
+                index: "03",
+                icon: Users,
+                title: "Recruit Teammates",
+                description:
+                  "Mark active builds as Seeking Contributors, specify exact roles needed, and connect with builders across Sri Lankan campuses.",
+                meta: "ROLE MATCHING",
+              },
+              {
+                index: "04",
+                icon: ShieldCheck,
+                title: "Curated & Open Source",
+                description:
+                  "Human moderation keeps the archive spam-free, while Project Lyceum itself is built openly so students can contribute features.",
+                meta: "AGPL-3.0 · CURATED",
+              },
+            ].map((pillar) => {
+              const Icon = pillar.icon;
+              return (
+                <div
+                  key={pillar.index}
+                  className="group flex flex-col justify-between bg-card p-6 transition-colors hover:bg-secondary/40"
+                >
+                  <div>
+                    <div className="mb-5 flex items-center justify-between">
+                      <div className="flex size-9 items-center justify-center rounded-md border border-border bg-background text-foreground transition-colors group-hover:border-foreground/30">
+                        <Icon className="size-4" />
+                      </div>
+                      <span className="font-mono text-[11px] tracking-[0.16em] text-muted-foreground/70">
+                        {pillar.index}
+                      </span>
+                    </div>
+
+                    <h3 className="text-sm font-medium tracking-tight text-foreground">
+                      {pillar.title}
+                    </h3>
+
+                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                      {pillar.description}
+                    </p>
+                  </div>
+
+                  <p className="mt-6 border-t border-border/70 pt-3 font-mono text-[10px] tracking-[0.14em] uppercase text-muted-foreground/80">
+                    {pillar.meta}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+
+      {/* Curated Showcase Sections */}
       <div className="mx-auto max-w-7xl space-y-14 px-4 py-12 sm:px-6 sm:py-16">
         {data.totalApproved === 0 ? (
           <section className="rounded-md border border-border bg-card px-6 py-14 text-center">
@@ -203,8 +340,8 @@ export default async function HomePage() {
               The archive is ready for its first build
             </h2>
             <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
-              Start before you’re ready. Share your open-source work with
-              Sri Lankan builders and invite collaborators.
+              Start before you’re ready. Share your open-source work with Sri
+              Lankan builders and invite collaborators.
             </p>
             <Link
               href="/submit"

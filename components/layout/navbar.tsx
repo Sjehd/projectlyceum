@@ -1,11 +1,15 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { LyceumLogo } from "@/components/brand/lyceum-logo";
-import { NavbarActions } from "@/components/layout/navbar-actions";
-import { SITE_CONFIG } from "@/config/constants";
+import { GlobalSearch } from "@/components/layout/global-search";
+import {
+  NavbarActions,
+  type NavUser,
+} from "@/components/layout/navbar-actions";
+import { getProjectLyceumStars } from "@/lib/github/repo-stars";
 import { createClient, getSupabaseServerEnv } from "@/lib/supabase/server";
+import type { UserRole } from "@/types/database";
 
-async function getNavUser() {
+async function getNavUser(): Promise<NavUser | null> {
   const { url, key } = getSupabaseServerEnv();
   if (!url || !key) return null;
 
@@ -19,7 +23,7 @@ async function getNavUser() {
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("username, avatar_url, role")
+      .select("username, full_name, avatar_url, role")
       .eq("id", user.id)
       .maybeSingle();
 
@@ -28,15 +32,27 @@ async function getNavUser() {
       user.email?.split("@")[0] ||
       "builder";
 
+    const role: UserRole =
+      profile?.role === "admin" || profile?.role === "moderator"
+        ? profile.role
+        : "builder";
+
     return {
       id: user.id,
       email: user.email,
       username: profile?.username || fallbackUsername,
+      fullName:
+        profile?.full_name ||
+        (user.user_metadata?.full_name as string | undefined) ||
+        (user.user_metadata?.name as string | undefined) ||
+        null,
       avatarUrl:
         profile?.avatar_url ||
         (user.user_metadata?.avatar_url as string | undefined) ||
+        (user.user_metadata?.picture as string | undefined) ||
         null,
-      isStaff: profile?.role === "admin" || profile?.role === "moderator",
+      role,
+      isStaff: role === "admin" || role === "moderator",
     };
   } catch {
     return null;
@@ -44,26 +60,33 @@ async function getNavUser() {
 }
 
 export async function Navbar() {
-  const user = await getNavUser();
+  const [user, githubStars] = await Promise.all([
+    getNavUser(),
+    getProjectLyceumStars(),
+  ]);
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-        <div className="flex items-center gap-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        {/* Left: Prominent Brand Logo + Name (Mobile & Desktop) + Desktop Links */}
+        <div className="flex min-w-0 items-center gap-7">
           <Link
             href="/"
-            className="group flex items-center gap-2.5 text-foreground"
+            className="group flex shrink-0 items-center gap-2.5 rounded-sm text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <LyceumLogo
-              size={24}
-              className="transition-transform duration-200"
+              size={34}
+              className="transition-transform duration-200 group-hover:scale-105"
             />
-            <span className="font-serif text-[13px] font-medium tracking-[0.22em] uppercase">
+            <span className="font-serif text-sm font-medium tracking-[0.2em] uppercase sm:text-[15px]">
               Lyceum
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-6 text-[13px] text-muted-foreground md:flex">
+          <nav
+            aria-label="Primary navigation"
+            className="hidden items-center gap-6 text-[13px] text-muted-foreground md:flex"
+          >
             <Link
               href="/archive"
               className="transition-colors hover:text-foreground"
@@ -76,19 +99,16 @@ export async function Navbar() {
             >
               Collaborate
             </Link>
-            <a
-              href={SITE_CONFIG.githubRepo}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="inline-flex items-center gap-1 transition-colors hover:text-foreground"
-            >
-              <span>Open Source</span>
-              <ArrowUpRight className="size-3.5 text-muted-foreground/70" />
-            </a>
           </nav>
         </div>
 
-        <NavbarActions user={user} />
+        {/* Center/Right: Desktop Command Search Bar */}
+        <div className="hidden flex-1 justify-end md:flex">
+          <GlobalSearch variant="bar" />
+        </div>
+
+        {/* Right: Mobile Search Icon + GitHub Stars + User Avatar Dropdown + Mobile Menu */}
+        <NavbarActions user={user} githubStars={githubStars} />
       </div>
     </header>
   );

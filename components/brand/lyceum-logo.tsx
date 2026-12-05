@@ -8,23 +8,30 @@ interface LyceumLogoProps {
 }
 
 export function LyceumLogo({
-  size = 26,
+  size = 34,
   className,
   invertForDark = true,
 }: LyceumLogoProps) {
   return (
-    <Image
-      src="/logo.svg"
-      alt="Project Lyceum"
-      width={size}
-      height={size}
-      priority
-      unoptimized
+    <span
+      style={{ width: size, height: size }}
       className={cn(
-        "shrink-0 select-none object-contain",
-        invertForDark && "invert brightness-100",
+        "relative inline-flex shrink-0 items-center justify-center overflow-hidden select-none",
         className
       )}
-    />
+    >
+      <Image
+        src="/logo.svg"
+        alt="Project Lyceum"
+        width={size}
+        height={size}
+        priority
+        unoptimized
+        className={cn(
+          "size-full scale-[1.3] object-contain",
+          invertForDark && "invert brightness-105 contrast-110"
+        )}
+      />
+    </span>
   );
 }
