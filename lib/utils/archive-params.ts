@@ -3,6 +3,7 @@ import {
   PROJECT_CATEGORIES,
   UNIVERSITIES,
 } from "@/config/constants";
+import { normalizeTechTag } from "@/config/tech-stack";
 
 export const ARCHIVE_PAGE_SIZE = 12;
 
@@ -10,6 +11,7 @@ export type ArchiveSortOption = "featured" | "newest" | "upvotes" | "stars";
 
 export interface ArchiveFilters {
   q: string;
+  tech: string;
   uni: string;
   cat: string;
   role: string;
@@ -43,6 +45,9 @@ export function parseArchiveSearchParams(
   raw: Record<string, string | string[] | undefined>
 ): ArchiveFilters {
   const q = firstParam(raw.q).trim().slice(0, 100);
+  const tech = normalizeTechTag(
+    firstParam(raw.tech).trim().slice(0, 32)
+  );
 
   const rawUni = firstParam(raw.uni).trim();
   const uni = UNIVERSITIES.some((u) => u.id === rawUni) ? rawUni : "";
@@ -73,6 +78,7 @@ export function parseArchiveSearchParams(
 
   return {
     q,
+    tech,
     uni,
     cat,
     role,
@@ -100,6 +106,7 @@ export function buildArchiveHref(
   const params = new URLSearchParams();
 
   if (next.q.trim()) params.set("q", next.q.trim());
+  if (next.tech) params.set("tech", next.tech);
   if (next.uni) params.set("uni", next.uni);
   if (next.cat) params.set("cat", next.cat);
   if (next.role) params.set("role", next.role);
@@ -115,6 +122,18 @@ export function buildArchiveHref(
 export function countActiveFilters(filters: ArchiveFilters): number {
   let count = 0;
   if (filters.q) count++;
+  if (filters.tech) count++;
+  if (filters.uni) count++;
+  if (filters.cat) count++;
+  if (filters.role) count++;
+  if (filters.contributors) count++;
+  if (filters.featured) count++;
+  return count;
+}
+
+export function countDrawerFilters(filters: ArchiveFilters): number {
+  let count = 0;
+  if (filters.tech) count++;
   if (filters.uni) count++;
   if (filters.cat) count++;
   if (filters.role) count++;

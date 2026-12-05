@@ -24,7 +24,7 @@ export interface Project {
   tagline: string;
   description: string;
   thumbnail_url: string;
-  repo_url: string;
+  repo_url: string | null;
   live_url: string | null;
   university: string;
   category: string;
@@ -59,7 +59,7 @@ export interface ProjectCardItem {
   title: string;
   tagline: string;
   thumbnail_url: string;
-  repo_url: string;
+  repo_url: string | null;
   live_url: string | null;
   university: string;
   category: string;

@@ -41,6 +41,9 @@ import { submitProjectAction } from "@/app/submit/actions";
 import type { GitHubRepoSummary } from "@/app/api/github/repos/route";
 import { cn } from "@/lib/utils";
 import { GithubIcon } from "@/components/icons/social-icons";
+import { TechBadge } from "@/components/ui/tech-badge";
+import { TechStackInput } from "@/components/projects/tech-stack-input";
+import { SelectMenu } from "@/components/ui/select-menu";
 
 interface SubmitProjectFormProps {
   userId: string;
@@ -66,6 +69,7 @@ export function SubmitProjectForm({
   // GitHub Import States
   const [githubInputUrl, setGithubInputUrl] = useState("");
   const [userRepos, setUserRepos] = useState<GitHubRepoSummary[]>([]);
+  const [hiddenImportedCount, setHiddenImportedCount] = useState(0);
   const [loadingUserRepos, setLoadingUserRepos] = useState(
     Boolean(githubUsername)
   );
@@ -90,7 +94,6 @@ export function SubmitProjectForm({
 
   // Tech Stack
   const [techStack, setTechStack] = useState<string[]>([]);
-  const [techInput, setTechInput] = useState("");
   const [githubStars, setGithubStars] = useState(0);
   const [license, setLicense] = useState<string | null>(null);
 
@@ -131,9 +134,17 @@ export function SubmitProjectForm({
       try {
         const res = await fetch("/api/github/repos");
         if (!res.ok) return;
-        const data = (await res.json()) as { repos?: GitHubRepoSummary[] };
+        const data = (await res.json()) as {
+          repos?: GitHubRepoSummary[];
+          hiddenImportedCount?: number;
+        };
         if (!cancelled && Array.isArray(data.repos)) {
           setUserRepos(data.repos);
+          setHiddenImportedCount(
+            typeof data.hiddenImportedCount === "number"
+              ? data.hiddenImportedCount
+              : 0
+          );
         }
       } catch {
         // Silent fail — manual URL import remains available
@@ -230,38 +241,6 @@ export function SubmitProjectForm({
     }
   }
 
-  function addTechTag(raw: string) {
-    const items = raw
-      .split(",")
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0 && s.length <= 32);
-
-    if (items.length === 0) return;
-
-    setTechStack((prev) => {
-      const existingLower = new Set(prev.map((t) => t.toLowerCase()));
-      const merged = [...prev];
-      for (const item of items) {
-        if (!existingLower.has(item.toLowerCase()) && merged.length < 12) {
-          existingLower.add(item.toLowerCase());
-          merged.push(item);
-        }
-      }
-      return merged;
-    });
-
-    setTechInput("");
-    setFieldErrors((prev) => {
-      const next = { ...prev };
-      delete next.tech_stack;
-      return next;
-    });
-  }
-
-  function removeTechTag(tag: string) {
-    setTechStack((prev) => prev.filter((item) => item !== tag));
-  }
-
   function toggleRole(role: ContributorRole) {
     setNeededRoles((prev) => {
       if (prev.includes(role)) {
@@ -288,19 +267,7 @@ export function SubmitProjectForm({
       return;
     }
 
-    // Flush any unsaved text sitting in techInput
     const finalTechStack = [...techStack];
-    if (techInput.trim() && finalTechStack.length < 12) {
-      const pendingTag = techInput.trim().replace(/,$/, "");
-      if (
-        pendingTag &&
-        !finalTechStack.some(
-          (t) => t.toLowerCase() === pendingTag.toLowerCase()
-        )
-      ) {
-        finalTechStack.push(pendingTag);
-      }
-    }
 
     setSubmitting(true);
     let uploadedStoragePath: string | null = null;
@@ -337,7 +304,7 @@ export function SubmitProjectForm({
         .getPublicUrl(storagePath);
 
       // 2. Submit validated payload via Server Action
-      setSubmitStep("Submitting to BDFL review queue...");
+      setSubmitStep("Submitting to review queue...");
       const result = await submitProjectAction({
         title,
         tagline,
@@ -421,7 +388,7 @@ export function SubmitProjectForm({
             <span>Status</span>
             <span className="inline-flex items-center gap-1.5 text-foreground">
               <Clock className="size-3" />
-              Awaiting BDFL Approval
+              Awaiting Approval
             </span>
           </div>
           <div className="mt-2 flex items-center justify-between border-t border-border pt-2">
@@ -484,8 +451,15 @@ export function SubmitProjectForm({
             </div>
 
             {githubUsername && (
-              <span className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-background px-2.5 py-1 font-mono text-[11px] text-muted-foreground">
-                <GithubIcon className="size-3 text-foreground" />@{githubUsername}
+              <span className="flex flex-wrap items-center justify-end gap-2">
+                {hiddenImportedCount > 0 && (
+                  <span className="font-mono text-[10px] text-muted-foreground">
+                    {hiddenImportedCount} already submitted hidden
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-background px-2.5 py-1 font-mono text-[11px] text-muted-foreground">
+                  <GithubIcon className="size-3 text-foreground" />@{githubUsername}
+                </span>
               </span>
             )}
           </div>
@@ -539,6 +513,11 @@ export function SubmitProjectForm({
                     })}
                   </div>
                 </div>
+              ) : hiddenImportedCount > 0 ? (
+                <p className="rounded-md border border-border bg-background px-3.5 py-2.5 text-xs text-muted-foreground">
+                  All your recent public GitHub repositories are already submitted
+                  to Project Lyceum.
+                </p>
               ) : null}
             </div>
           )}
@@ -678,20 +657,18 @@ export function SubmitProjectForm({
                   University / Track{" "}
                   <span className="text-muted-foreground">*</span>
                 </label>
-                <select
+                <SelectMenu
                   id="university"
                   value={university}
-                  onChange={(e) =>
-                    setUniversity(e.target.value as UniversityId)
-                  }
-                  className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground transition-colors focus:border-foreground/40 focus:outline-none"
-                >
-                  {UNIVERSITIES.map((uni) => (
-                    <option key={uni.id} value={uni.id}>
-                      {uni.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => setUniversity(value as UniversityId)}
+                  options={UNIVERSITIES.map((uni) => ({
+                    value: uni.id,
+                    label: uni.label,
+                  }))}
+                  ariaLabel="University or track"
+                  size="md"
+                  className="w-full"
+                />
               </div>
 
               <div className="space-y-1.5">
@@ -702,20 +679,18 @@ export function SubmitProjectForm({
                   Discipline / Category{" "}
                   <span className="text-muted-foreground">*</span>
                 </label>
-                <select
+                <SelectMenu
                   id="category"
                   value={category}
-                  onChange={(e) =>
-                    setCategory(e.target.value as ProjectCategory)
-                  }
-                  className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground transition-colors focus:border-foreground/40 focus:outline-none"
-                >
-                  {PROJECT_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => setCategory(value as ProjectCategory)}
+                  options={PROJECT_CATEGORIES.map((cat) => ({
+                    value: cat,
+                    label: cat,
+                  }))}
+                  ariaLabel="Discipline or category"
+                  size="md"
+                  className="w-full"
+                />
               </div>
             </div>
           </section>
@@ -849,15 +824,14 @@ export function SubmitProjectForm({
                   className="text-xs font-medium text-foreground"
                 >
                   Source Repository URL{" "}
-                  <span className="text-muted-foreground">*</span>
+                  <span className="text-muted-foreground">(Optional)</span>
                 </label>
                 <input
                   id="repo_url"
                   type="url"
-                  required
                   value={repoUrl}
                   onChange={(e) => setRepoUrl(e.target.value)}
-                  placeholder="https://github.com/user/repo"
+                  placeholder="https://github.com/user/repo (optional for private builds)"
                   className="h-10 w-full rounded-md border border-border bg-background px-3 font-mono text-xs text-foreground placeholder:text-muted-foreground/60 transition-colors focus:border-foreground/40 focus:outline-none"
                 />
                 {fieldErrors.repo_url && (
@@ -887,70 +861,18 @@ export function SubmitProjectForm({
               </div>
             </div>
 
-            {/* Interactive Tech Stack Chips */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="tech_input"
-                  className="text-xs font-medium text-foreground"
-                >
-                  Tech Stack <span className="text-muted-foreground">*</span>
-                </label>
-                <span className="font-mono text-[11px] text-muted-foreground">
-                  {techStack.length}/12
-                </span>
-              </div>
-
-              <div className="flex gap-2">
-                <input
-                  id="tech_input"
-                  type="text"
-                  value={techInput}
-                  onChange={(e) => setTechInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === ",") {
-                      e.preventDefault();
-                      addTechTag(techInput);
-                    }
-                  }}
-                  placeholder="Type a tech (e.g., Next.js, Rust, PyTorch) and press Enter"
-                  className="h-10 flex-1 rounded-md border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground/60 transition-colors focus:border-foreground/40 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => addTechTag(techInput)}
-                  className="inline-flex h-10 items-center justify-center gap-1 rounded-md border border-border bg-secondary px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-                >
-                  <Plus className="size-3.5" />
-                  <span>Add</span>
-                </button>
-              </div>
-
-              {techStack.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {techStack.map((tag) => (
-                    <span
-                      key={tag}
-                      className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-background px-2.5 py-1 font-mono text-[11px] text-foreground"
-                    >
-                      <span>{tag}</span>
-                      <button
-                        type="button"
-                        onClick={() => removeTechTag(tag)}
-                        aria-label={`Remove ${tag}`}
-                        className="text-muted-foreground transition-colors hover:text-foreground"
-                      >
-                        <X className="size-3" />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {fieldErrors.tech_stack && (
-                <p className="text-xs text-red-400">{fieldErrors.tech_stack}</p>
-              )}
-            </div>
+            <TechStackInput
+              value={techStack}
+              onChange={(next) => {
+                setTechStack(next);
+                setFieldErrors((prev) => {
+                  const nextErrors = { ...prev };
+                  delete nextErrors.tech_stack;
+                  return nextErrors;
+                });
+              }}
+              error={fieldErrors.tech_stack}
+            />
 
             {/* Markdown Description */}
             <div className="space-y-1.5">
@@ -1169,17 +1091,12 @@ export function SubmitProjectForm({
                 ? techStack.slice(0, 4)
                 : ["Next.js", "TypeScript"]
               ).map((tech) => (
-                <span
+                <TechBadge
                   key={tech}
-                  className={cn(
-                    "rounded-sm border border-border bg-background px-2 py-0.5 font-mono text-[10px]",
-                    techStack.length > 0
-                      ? "text-muted-foreground"
-                      : "text-muted-foreground/40"
-                  )}
-                >
-                  {tech}
-                </span>
+                  tech={tech}
+                  size="sm"
+                  className={techStack.length === 0 ? "opacity-40" : undefined}
+                />
               ))}
             </div>
 
@@ -1212,10 +1129,22 @@ export function SubmitProjectForm({
                     {githubStars}
                   </span>
                 )}
-                <span className="inline-flex items-center gap-1 text-foreground/80">
-                  Source
-                  <ArrowUpRight className="size-3.5" />
-                </span>
+                {repoUrl ? (
+                  <span className="inline-flex items-center gap-1 text-foreground/80">
+                    Source
+                    <ArrowUpRight className="size-3.5" />
+                  </span>
+                ) : liveUrl ? (
+                  <span className="inline-flex items-center gap-1 text-foreground/80">
+                    Live
+                    <ArrowUpRight className="size-3.5" />
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-foreground/80">
+                    View Build
+                    <ArrowUpRight className="size-3.5" />
+                  </span>
+                )}
               </div>
             </div>
           </div>

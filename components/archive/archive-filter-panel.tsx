@@ -1,18 +1,18 @@
 "use client";
 
-import { useState } from "react";
-import { RotateCcw, Search, Sparkles, Users, X } from "lucide-react";
+import { RotateCcw, Sparkles, Users } from "lucide-react";
 import {
   CONTRIBUTOR_ROLES,
   PROJECT_CATEGORIES,
   UNIVERSITIES,
 } from "@/config/constants";
 import {
-  countActiveFilters,
+  countDrawerFilters,
   type ArchiveFacets,
   type ArchiveFilters,
 } from "@/lib/utils/archive-params";
 import { cn } from "@/lib/utils";
+import { TechBadge } from "@/components/ui/tech-badge";
 
 interface ArchiveFilterPanelProps {
   filters: ArchiveFilters;
@@ -29,21 +29,19 @@ export function ArchiveFilterPanel({
   onUpdate,
   onResetAll,
 }: ArchiveFilterPanelProps) {
-  const [searchState, setSearchState] = useState({
-    query: filters.q,
-    draft: filters.q,
-  });
-  if (searchState.query !== filters.q) {
-    setSearchState({ query: filters.q, draft: filters.q });
-  }
-  const searchDraft = searchState.draft;
-
-  const activeCount = countActiveFilters(filters);
-
-  function handleSearchSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    onUpdate({ q: searchDraft.trim() });
-  }
+  const activeCount = countDrawerFilters(filters);
+  const popularTech = [
+    "Next.js",
+    "React",
+    "TypeScript",
+    "Python",
+    "Laravel",
+    "Rust",
+    "PostgreSQL",
+    "Supabase",
+    "Tailwind CSS",
+    "Docker",
+  ];
 
   return (
     <div
@@ -69,51 +67,30 @@ export function ArchiveFilterPanel({
         )}
       </div>
 
-      {/* 1. Full-Text Search */}
-      <form onSubmit={handleSearchSubmit} className="space-y-2">
-        <label
-          htmlFor="archive-search"
-          className="block font-mono text-[11px] tracking-[0.14em] uppercase text-muted-foreground"
-        >
-          Search
-        </label>
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <input
-            id="archive-search"
-            type="text"
-            value={searchDraft}
-            onChange={(e) =>
-              setSearchState({ query: filters.q, draft: e.target.value })
-            }
-            placeholder="Title, stack, keyword..."
-            className="h-9 w-full rounded-md border border-border bg-background pl-8 pr-8 text-xs text-foreground placeholder:text-muted-foreground/60 transition-colors focus:border-foreground/40 focus:outline-none"
-          />
-          {searchDraft && (
+      <div className="space-y-2 border-b border-border pb-5">
+        <p className="font-mono text-[11px] tracking-[0.14em] uppercase text-muted-foreground">
+          Popular Stack
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {popularTech.map((tech) => (
             <button
+              key={tech}
               type="button"
-              aria-label="Clear search"
-              onClick={() => {
-                setSearchState({ query: filters.q, draft: "" });
-                if (filters.q) onUpdate({ q: "" });
-              }}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              onClick={() =>
+                onUpdate({ tech: filters.tech === tech ? "" : tech })
+              }
+              className="rounded-sm"
             >
-              <X className="size-3.5" />
+              <TechBadge
+                tech={tech}
+                size="sm"
+              />
             </button>
-          )}
+          ))}
         </div>
-        {searchDraft.trim() !== filters.q && (
-          <button
-            type="submit"
-            className="w-full rounded-md border border-border bg-secondary py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Search &ldquo;{searchDraft.trim()}&rdquo;
-          </button>
-        )}
-      </form>
+      </div>
 
-      {/* 2. Quick Status Toggles */}
+      {/* 1. Quick Status Toggles */}
       <div className="space-y-2.5 border-t border-border pt-5">
         <p className="font-mono text-[11px] tracking-[0.14em] uppercase text-muted-foreground">
           Status

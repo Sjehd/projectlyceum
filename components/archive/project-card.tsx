@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, ChevronUp, Sparkles, Star, Users } from "lucide-react";
 import { getUniversityShort } from "@/config/constants";
 import type { ProjectCardItem } from "@/types/database";
+import { TechBadge } from "@/components/ui/tech-badge";
 
 interface ProjectCardProps {
   project: ProjectCardItem;
@@ -42,7 +43,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
       </Link>
 
       {/* Card Body */}
-      <div className="flex flex-1 flex-col p-5">
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
         <div className="mb-2 flex items-center justify-between gap-2">
           <span className="truncate font-mono text-[11px] tracking-wider uppercase text-muted-foreground">
             {getUniversityShort(project.university)} · {project.category}
@@ -59,12 +60,12 @@ export function ProjectCard({ project }: ProjectCardProps) {
 
         <Link
           href={`/p/${project.slug}`}
-          className="text-base font-medium tracking-tight text-foreground transition-colors group-hover:text-primary"
+          className="line-clamp-2 text-base font-medium tracking-tight text-foreground transition-colors group-hover:text-primary"
         >
           {project.title}
         </Link>
 
-        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-1.5 line-clamp-2 min-h-10 text-sm leading-relaxed text-muted-foreground">
           {project.tagline}
         </p>
 
@@ -72,12 +73,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
         {project.tech_stack.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-1.5">
             {project.tech_stack.slice(0, 4).map((tech) => (
-              <span
-                key={tech}
-                className="rounded-sm border border-border bg-background px-2 py-0.5 font-mono text-[10px] text-muted-foreground"
-              >
-                {tech}
-              </span>
+              <TechBadge key={tech} tech={tech} size="sm" clickable />
             ))}
             {project.tech_stack.length > 4 && (
               <span className="rounded-sm border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground/70">
@@ -109,7 +105,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
           )}
 
         {/* Footer */}
-        <div className="mt-auto flex items-center justify-between border-t border-border pt-4 mt-5 text-xs text-muted-foreground">
+        <div className="mt-auto flex min-w-0 items-center justify-between gap-2 border-t border-border pt-4 text-xs text-muted-foreground">
           {project.profiles?.username ? (
             <Link
               href={`/@${project.profiles.username}`}
@@ -128,15 +124,35 @@ export function ProjectCard({ project }: ProjectCardProps) {
                 {project.github_stars}
               </span>
             )}
-            <a
-              href={project.repo_url}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="inline-flex items-center gap-1 text-foreground/80 transition-colors hover:text-foreground"
-            >
-              <span>Source</span>
-              <ArrowUpRight className="size-3.5" />
-            </a>
+            {project.repo_url ? (
+              <a
+                href={project.repo_url}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="inline-flex items-center gap-1 text-foreground/80 transition-colors hover:text-foreground"
+              >
+                <span>Source</span>
+                <ArrowUpRight className="size-3.5" />
+              </a>
+            ) : project.live_url ? (
+              <a
+                href={project.live_url}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="inline-flex items-center gap-1 text-foreground/80 transition-colors hover:text-foreground"
+              >
+                <span>Demo</span>
+                <ArrowUpRight className="size-3.5" />
+              </a>
+            ) : (
+              <Link
+                href={`/p/${project.slug}`}
+                className="inline-flex items-center gap-1 text-foreground/80 transition-colors hover:text-foreground"
+              >
+                <span>Inspect</span>
+                <ArrowUpRight className="size-3.5" />
+              </Link>
+            )}
           </div>
         </div>
       </div>

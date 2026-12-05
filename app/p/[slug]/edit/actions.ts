@@ -8,6 +8,7 @@ import {
 } from "@/lib/validations/project";
 import type { ModerationStatus } from "@/types/database";
 import { notifyBdflSubmission } from "@/lib/notifications/discord";
+import { normalizeTechTag } from "@/config/tech-stack";
 
 interface UpdateProjectActionResult {
   success: boolean;
@@ -121,6 +122,14 @@ export async function updateProjectAction(
   }
 
   const data = parsed.data;
+  const normalizedTechStack = Array.from(
+    new Map(
+      data.tech_stack.map((tag) => {
+        const normalized = normalizeTechTag(tag);
+        return [normalized.toLowerCase(), normalized] as const;
+      })
+    ).values()
+  );
   const { data: updated, error: updateError } = await supabase
     .from("projects")
     .update({
@@ -128,11 +137,11 @@ export async function updateProjectAction(
       tagline: data.tagline,
       description: data.description,
       thumbnail_url: data.thumbnail_url,
-      repo_url: data.repo_url,
+      repo_url: data.repo_url || null,
       live_url: data.live_url || null,
       university: data.university,
       category: data.category,
-      tech_stack: data.tech_stack,
+      tech_stack: normalizedTechStack,
       looking_for_contributors: data.looking_for_contributors,
       needed_roles: data.looking_for_contributors ? data.needed_roles : [],
       contact_channel: data.looking_for_contributors
@@ -178,7 +187,7 @@ export async function updateProjectAction(
       university: data.university,
       category: data.category,
       username: username || "builder",
-      repoUrl: data.repo_url,
+      repoUrl: data.repo_url || null,
       lookingForContributors: data.looking_for_contributors,
     });
   }

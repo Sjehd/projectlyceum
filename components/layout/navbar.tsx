@@ -36,6 +36,11 @@ async function getNavUser() {
         profile?.avatar_url ||
         (user.user_metadata?.avatar_url as string | undefined) ||
         null,
+      role: profile?.role === "admin"
+        ? "admin"
+        : profile?.role === "moderator"
+          ? "moderator"
+          : "builder",
       isStaff: profile?.role === "admin" || profile?.role === "moderator",
     };
   } catch {
