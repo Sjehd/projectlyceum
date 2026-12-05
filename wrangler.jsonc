@@ -16,5 +16,8 @@
       "binding": "WORKER_SELF_REFERENCE",
       "service": "projectlyceum"
     }
-  ]
+  ],
+  "observability": {
+    "enabled": true
+  }
 }

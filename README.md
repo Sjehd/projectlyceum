@@ -64,18 +64,40 @@ npm run lint
 npm run build
 ```
 
-## Cloudflare Workers deployment
+## Deploying to Cloudflare Workers ($0 Free Tier)
 
-The production adapter uses `@opennextjs/cloudflare` with `defineCloudflareConfig({})`, so it intentionally does not require paid R2 incremental-cache bindings or a payment method.
+The OpenNext adapter uses `defineCloudflareConfig({})` and does not configure R2 buckets or paid bindings. Cloudflare Workers and Supabase free-tier limits still apply; monitor usage in both dashboards.
 
-Before the first deploy, set the Supabase and public site variables in Cloudflare Workers. Then run:
+1. In Cloudflare, create a Worker named `projectlyceum` and configure these Worker environment variables:
+   - `NEXT_PUBLIC_SUPABASE_URL` (required)
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (required)
+   - `NEXT_PUBLIC_SITE_URL` (required; use the production custom domain or `https://projectlyceum.<account>.workers.dev`)
+   - `GITHUB_TOKEN` (optional; enables GitHub repository import)
+   - `DISCORD_WEBHOOK_URL` (optional; sends moderation submission alerts)
+2. In Supabase, open **Authentication → URL Configuration**. Set **Site URL** to the production site URL. Add the exact application callback URL `https://<your-production-host>/auth/callback` to **Redirect URLs**. Add `http://localhost:3000/auth/callback` for local OAuth development and add the Worker preview hostname only if you will test OAuth there.
+3. In **Authentication → Providers**, enable GitHub and/or Google and register Supabase's provider callback URL (`https://<project-ref>.supabase.co/auth/v1/callback`) with each OAuth provider. The provider redirects to Supabase; Supabase then redirects to the allowed application callback URL above.
+4. Apply the pending Supabase migrations before deploying application changes:
 
-```bash
-npm run preview
-npm run deploy
-```
+   ```bash
+   npx supabase link --project-ref YOUR_PROJECT_REF
+   npx supabase db push
+   ```
 
-`npm run preview` builds the OpenNext worker and starts a local Wrangler preview. `npm run deploy` builds and deploys it to the configured Cloudflare worker.
+5. From the repository, build and preview the Worker, then deploy:
+
+   ```bash
+   npm run cf:build
+   npm run cf:preview
+   npm run cf:deploy
+   ```
+
+   `cf:preview` serves the already-built OpenNext output through Wrangler. Deploying through GitHub Actions requires Cloudflare API credentials configured as repository secrets; a local `cf:deploy` uses Wrangler's Cloudflare login.
+
+6. After DNS/custom-domain setup, set `NEXT_PUBLIC_SITE_URL` to the canonical HTTPS origin and make sure that same origin's `/auth/callback` is in Supabase's Redirect URLs.
+
+### GitHub branch protection
+
+In the repository's **Settings → Rules → Rulesets** (or **Branches → Branch protection rules**), protect `main`: require pull requests, require the CI Verification status checks (`Typecheck, Lint & Build`), require branches to be up to date if desired, and block force pushes/deletions. Keep merge and production database authority with the founder/BDFL.
 
 ## Governance and license
 
