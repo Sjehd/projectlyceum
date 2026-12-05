@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { generateSlug } from "@/lib/utils/slug";
+import { normalizeTechTag } from "@/config/tech-stack";
 import { notifyBdflSubmission } from "@/lib/notifications/discord";
 import {
   projectSubmissionSchema,
@@ -56,6 +57,14 @@ export async function submitProjectAction(
   }
 
   const data = parsed.data;
+  const normalizedTechStack = Array.from(
+    new Map(
+      data.tech_stack.map((tag: string) => {
+        const normalized = normalizeTechTag(tag);
+        return [normalized.toLowerCase(), normalized] as const;
+      })
+    ).values()
+  );
 
   // Retry only on the unique slug constraint to handle concurrent submissions.
   const baseSlug = generateSlug(data.title);
@@ -80,11 +89,11 @@ export async function submitProjectAction(
         tagline: data.tagline,
         description: data.description,
         thumbnail_url: data.thumbnail_url,
-        repo_url: data.repo_url,
+        repo_url: data.repo_url || null,
         live_url: data.live_url || null,
         university: data.university,
         category: data.category,
-        tech_stack: data.tech_stack,
+        tech_stack: normalizedTechStack,
         github_stars: data.github_stars,
         license: data.license || null,
         looking_for_contributors: data.looking_for_contributors,
@@ -145,7 +154,7 @@ export async function submitProjectAction(
     university: data.university,
     category: data.category,
     username: profile?.username || "builder",
-    repoUrl: data.repo_url,
+    repoUrl: data.repo_url || null,
     lookingForContributors: data.looking_for_contributors,
   });
 

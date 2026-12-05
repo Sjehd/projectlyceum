@@ -41,7 +41,7 @@ interface UsersManagerProps {
 
 const ROLE_TABS: Array<{ id: AdminUserRoleFilter; label: string }> = [
   { id: "all", label: "All Builders" },
-  { id: "admin", label: "BDFL Admins" },
+  { id: "admin", label: "Admins" },
   { id: "moderator", label: "Moderators" },
   { id: "builder", label: "Builders" },
 ];
@@ -211,7 +211,7 @@ export function UsersManager({
           <span>
             {totalCount} registered {totalCount === 1 ? "builder" : "builders"}
           </span>
-          <span>BDFL Governance Control</span>
+          <span>Governance Control</span>
         </div>
 
         {profiles.length === 0 ? (
@@ -390,25 +390,20 @@ export function UsersManager({
 function RoleBadge({ role }: { role: UserRole }) {
   if (role === "admin") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-sm bg-primary px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase text-primary-foreground">
+      <span className="inline-flex items-center gap-1 rounded-sm bg-primary px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary-foreground">
         <ShieldCheck className="size-2.5" />
-        <span>BDFL Admin</span>
+        <span>Admin</span>
       </span>
     );
   }
 
   if (role === "moderator") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-sm border border-foreground/30 bg-secondary px-1.5 py-0.5 font-mono text-[10px] uppercase text-foreground">
+      <span className="inline-flex items-center gap-1 rounded-sm border border-foreground/30 bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-foreground">
         <Shield className="size-2.5" />
         <span>Moderator</span>
       </span>
     );
   }
-
-  return (
-    <span className="rounded-sm border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] uppercase text-muted-foreground">
-      Builder
-    </span>
-  );
+  return null;
 }

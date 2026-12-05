@@ -27,6 +27,12 @@ async function getNavUser() {
       (user.user_metadata?.user_name as string | undefined) ||
       user.email?.split("@")[0] ||
       "builder";
+    const role: "admin" | "moderator" | "builder" =
+      profile?.role === "admin"
+        ? "admin"
+        : profile?.role === "moderator"
+          ? "moderator"
+          : "builder";
 
     return {
       id: user.id,
@@ -36,6 +42,7 @@ async function getNavUser() {
         profile?.avatar_url ||
         (user.user_metadata?.avatar_url as string | undefined) ||
         null,
+      role,
       isStaff: profile?.role === "admin" || profile?.role === "moderator",
     };
   } catch {

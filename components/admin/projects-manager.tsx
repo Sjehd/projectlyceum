@@ -225,7 +225,7 @@ export function ProjectsManager({
             {totalCount} matching {totalCount === 1 ? "build" : "builds"}
           </span>
           {!isAdmin && (
-            <span>Hard delete restricted to BDFL Admin</span>
+            <span>Hard delete restricted to Admin</span>
           )}
         </div>
 
@@ -389,7 +389,7 @@ export function ProjectsManager({
                               isConfirmingDelete ? null : project.id
                             )
                           }
-                          title="Permanently delete project (BDFL Admin only)"
+                          title="Permanently delete project (Admin only)"
                           className={cn(
                             "inline-flex size-8 items-center justify-center rounded-md border transition-colors disabled:opacity-50",
                             isConfirmingDelete

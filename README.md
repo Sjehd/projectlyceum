@@ -31,7 +31,7 @@ The application uses Next.js 16.5 App Router, React 19, TypeScript, Tailwind CSS
 1. Install dependencies with `npm install`.
 2. Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`, and `GITHUB_TOKEN` as needed. Do not commit `.env.local`.
 3. Start the local Supabase services with `npx supabase start`.
-4. Apply migrations `001_initial_schema.sql` through `004_repair_archive_facets_and_audit_schema.sql` and load `supabase/seed.sql` with `npx supabase db reset`. The seed inserts sample, unapproved projects only after a local profile exists; sign in once, then rerun the reset if you want sample records.
+4. Apply migrations `001_initial_schema.sql` through `005_optional_repo_url_and_tech_index.sql` and load `supabase/seed.sql` with `npx supabase db reset`. The seed inserts sample, unapproved projects only after a local profile exists; sign in once, then rerun the reset if you want sample records.
 5. Configure GitHub and Google OAuth providers in Supabase if you want to test social sign-in. Set provider callback URLs in the provider consoles and Supabase Auth settings.
 6. Start the app using `npm run dev`, then open `http://localhost:3000`.
 

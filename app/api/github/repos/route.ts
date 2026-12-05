@@ -1,6 +1,16 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
+export function normalizeRepoUrl(rawUrl: string): string {
+  return rawUrl
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "")
+    .replace(/\/+$/, "")
+    .replace(/\.git$/, "");
+}
+
 export interface GitHubRepoSummary {
   id: number;
   name: string;
@@ -54,7 +64,11 @@ export async function GET() {
   }
 
   if (!githubUsername) {
-    return NextResponse.json({ username: null, repos: [] });
+    return NextResponse.json({
+      username: null,
+      repos: [],
+      hiddenImportedCount: 0,
+    });
   }
 
   try {
@@ -86,9 +100,24 @@ export async function GET() {
     }
 
     const rawRepos = (await response.json()) as GitHubRepoSummary[];
-    const repos = rawRepos
-      .filter((repo) => !repo.fork)
-      .slice(0, 18)
+    const { data: submittedRows } = await supabase
+      .from("projects")
+      .select("repo_url")
+      .eq("owner_id", user.id)
+      .not("repo_url", "is", null);
+
+    const submittedSet = new Set(
+      (submittedRows ?? [])
+        .map((row) => normalizeRepoUrl(row.repo_url ?? ""))
+        .filter(Boolean)
+    );
+
+    const nonForkRepos = rawRepos.filter((repo) => !repo.fork);
+    const visibleRepos = nonForkRepos.filter(
+      (repo) => !submittedSet.has(normalizeRepoUrl(repo.html_url))
+    );
+    const hiddenImportedCount = nonForkRepos.length - visibleRepos.length;
+    const repos = visibleRepos
       .map((repo) => ({
         id: repo.id,
         name: repo.name,
@@ -98,9 +127,13 @@ export async function GET() {
         language: repo.language,
         stargazers_count: repo.stargazers_count,
         updated_at: repo.updated_at,
-      }));
-
-    return NextResponse.json({ username: githubUsername, repos });
+      }))
+      .slice(0, 18);
+    return NextResponse.json({
+      username: githubUsername,
+      repos,
+      hiddenImportedCount,
+    });
   } catch (error) {
     if (
       error instanceof Error &&

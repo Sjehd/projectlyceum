@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { formatRepoNameToTitle } from "@/lib/utils/slug";
+import { normalizeTechTag } from "@/config/tech-stack";
 
 function parseGitHubRepoUrl(
   rawUrl: string
@@ -165,10 +166,11 @@ export async function GET(request: Request) {
     const seen = new Set<string>();
     const techStack: string[] = [];
     for (const item of [...topLanguages, ...topics]) {
-      const key = item.toLowerCase();
+      const normalized = normalizeTechTag(item);
+      const key = normalized.toLowerCase();
       if (!seen.has(key) && techStack.length < 10) {
         seen.add(key);
-        techStack.push(item);
+        techStack.push(normalized);
       }
     }
 

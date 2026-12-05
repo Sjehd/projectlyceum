@@ -102,7 +102,7 @@ export function AdminShell({
     {
       href: "/admin/users",
       label: "Builders & Roles",
-      description: "Assign moderators (BDFL)",
+      description: "Manage users & moderators",
       icon: "users",
       badge: counts.totalBuilders,
       adminOnly: true,
@@ -140,7 +140,7 @@ export function AdminShell({
             ) : (
               <Shield className="size-3 text-muted-foreground" />
             )}
-            <span>{isAdmin ? "BDFL Admin" : "Moderator"}</span>
+            <span>{isAdmin ? "Admin" : "Moderator"}</span>
           </span>
 
           <span className="font-mono text-[10px] text-muted-foreground">
@@ -251,7 +251,7 @@ export function AdminShell({
               <Shield className="size-4 text-muted-foreground" />
             )}
             <span className="font-serif text-xs font-medium tracking-[0.14em] uppercase text-foreground">
-              {isAdmin ? "BDFL Console" : "Mod Console"}
+              {isAdmin ? "Admin Console" : "Moderator Console"}
             </span>
             {counts.pendingProjects > 0 && (
               <span className="rounded-sm bg-primary px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary-foreground">

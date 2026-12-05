@@ -113,14 +113,14 @@ export default async function AdminUsersPage({
     <div className="space-y-6">
       <header className="space-y-1.5 border-b border-border pb-6">
         <p className="font-mono text-[11px] tracking-[0.2em] uppercase text-muted-foreground">
-          BDFL Exclusive · Access Control
+          Admin Exclusive · Access Control
         </p>
         <h1 className="font-serif text-2xl font-medium tracking-[0.05em] uppercase text-foreground sm:text-3xl">
           Builders &amp; Roles
         </h1>
         <p className="text-xs leading-relaxed text-muted-foreground">
           Delegate moderation queue triage to trusted community moderators while
-          retaining sole BDFL authority over permanent deletions and governance.
+          retaining Admin authority over permanent deletions and governance.
         </p>
       </header>
 

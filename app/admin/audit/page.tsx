@@ -31,7 +31,7 @@ const TARGET_TABS: Array<{ id: TargetFilter; label: string }> = [
 
 const ROLE_TABS: Array<{ id: RoleFilter; label: string }> = [
   { id: "all", label: "All Staff" },
-  { id: "admin", label: "BDFL Admin" },
+  { id: "admin", label: "Admin" },
   { id: "moderator", label: "Moderators" },
 ];
 
@@ -198,7 +198,7 @@ export default async function AdminAuditPage({
               No Audit Events Recorded
             </p>
             <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-              Once moderators or BDFL admins approve, reject, feature, or manage
+              Once moderators or admins approve, reject, feature, or manage
               roles, every event will appear here with timestamps and metadata.
             </p>
           </div>
@@ -248,7 +248,11 @@ export default async function AdminAuditPage({
                         ) : (
                           <Shield className="size-2.5" />
                         )}
-                        <span>{entry.actor_role}</span>
+                        <span>
+                          {entry.actor_role === "admin"
+                            ? "Admin"
+                            : "Moderator"}
+                        </span>
                       </span>
 
                       {entry.profiles?.username ? (

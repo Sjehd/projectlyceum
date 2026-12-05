@@ -7,6 +7,7 @@ import { UNIVERSITIES, type UniversityId } from "@/config/constants";
 import { updateProfileAction } from "@/app/[handle]/actions";
 import type { Profile } from "@/types/database";
 import { useFocusTrap } from "@/lib/hooks/use-focus-trap";
+import { SelectMenu } from "@/components/ui/select-menu";
 
 interface EditProfileModalProps {
   profile: Profile;
@@ -217,20 +218,18 @@ export function EditProfileModal({ profile }: EditProfileModalProps) {
                 >
                   University / Track
                 </label>
-                <select
+                <SelectMenu
                   id="edit-university"
                   value={university}
-                  onChange={(e) =>
-                    setUniversity(e.target.value as UniversityId)
-                  }
-                  className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground transition-colors focus:border-foreground/40 focus:outline-none"
-                >
-                  {UNIVERSITIES.map((uni) => (
-                    <option key={uni.id} value={uni.id}>
-                      {uni.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => setUniversity(value as UniversityId)}
+                  options={UNIVERSITIES.map((uni) => ({
+                    value: uni.id,
+                    label: uni.label,
+                  }))}
+                  ariaLabel="University or track"
+                  size="md"
+                  className="w-full"
+                />
               </div>
 
               {/* Bio */}

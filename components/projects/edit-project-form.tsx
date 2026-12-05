@@ -36,6 +36,9 @@ import {
   type CompressedImageResult,
 } from "@/lib/utils/image-compress";
 import type { Project } from "@/types/database";
+import { TechBadge } from "@/components/ui/tech-badge";
+import { TechStackInput } from "@/components/projects/tech-stack-input";
+import { SelectMenu } from "@/components/ui/select-menu";
 
 const INPUT_CLASS =
   "h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground/60 transition-colors focus:border-foreground/40 focus:outline-none";
@@ -78,7 +81,7 @@ export function EditProjectForm({
     tagline: project.tagline,
     description: project.description,
     thumbnail_url: project.thumbnail_url,
-    repo_url: project.repo_url,
+    repo_url: project.repo_url || "",
     live_url: project.live_url || "",
     university: getUniversity(project.university),
     category: getCategory(project.category),
@@ -89,7 +92,6 @@ export function EditProjectForm({
     needed_roles: getRoles(project.needed_roles),
     contact_channel: project.contact_channel || "",
   });
-  const [techInput, setTechInput] = useState("");
   const [compressedImage, setCompressedImage] =
     useState<CompressedImageResult | null>(null);
   const [compressing, setCompressing] = useState(false);
@@ -136,21 +138,6 @@ export function EditProjectForm({
       setCompressing(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
-  }
-
-  function addTechnology() {
-    const technology = techInput.trim();
-    if (
-      !technology ||
-      form.tech_stack.length >= 12 ||
-      form.tech_stack.some(
-        (item) => item.toLowerCase() === technology.toLowerCase()
-      )
-    ) {
-      return;
-    }
-    updateField("tech_stack", [...form.tech_stack, technology]);
-    setTechInput("");
   }
 
   function toggleRole(role: ContributorRole) {
@@ -353,36 +340,36 @@ export function EditProjectForm({
                 htmlFor="university"
                 error={fieldErrors.university}
               >
-                <select
+                <SelectMenu
                   id="university"
                   value={form.university}
-                  onChange={(event) =>
-                    updateField("university", event.target.value as UniversityId)
+                  onChange={(value) =>
+                    updateField("university", value as UniversityId)
                   }
-                  className={INPUT_CLASS}
-                >
-                  {UNIVERSITIES.map((university) => (
-                    <option key={university.id} value={university.id}>
-                      {university.label}
-                    </option>
-                  ))}
-                </select>
+                  options={UNIVERSITIES.map((university) => ({
+                    value: university.id,
+                    label: university.label,
+                  }))}
+                  ariaLabel="University or track"
+                  size="md"
+                  className="w-full"
+                />
               </Field>
               <Field label="Category" htmlFor="category" error={fieldErrors.category}>
-                <select
+                <SelectMenu
                   id="category"
                   value={form.category}
-                  onChange={(event) =>
-                    updateField("category", event.target.value as ProjectCategory)
+                  onChange={(value) =>
+                    updateField("category", value as ProjectCategory)
                   }
-                  className={INPUT_CLASS}
-                >
-                  {PROJECT_CATEGORIES.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
-                    </option>
-                  ))}
-                </select>
+                  options={PROJECT_CATEGORIES.map((category) => ({
+                    value: category,
+                    label: category,
+                  }))}
+                  ariaLabel="Category"
+                  size="md"
+                  className="w-full"
+                />
               </Field>
             </div>
 
@@ -411,13 +398,13 @@ export function EditProjectForm({
                 Source &amp; stack
               </p>
             </div>
-            <Field label="Repository URL" htmlFor="repo_url" error={fieldErrors.repo_url}>
+            <Field label="Source Repository URL (Optional)" htmlFor="repo_url" error={fieldErrors.repo_url}>
               <input
                 id="repo_url"
                 type="url"
-                required
                 value={form.repo_url}
                 onChange={(event) => updateField("repo_url", event.target.value)}
+                placeholder="https://github.com/user/repo (optional for private builds)"
                 className={`${INPUT_CLASS} font-mono text-xs`}
               />
             </Field>
@@ -434,59 +421,11 @@ export function EditProjectForm({
                 className={`${INPUT_CLASS} font-mono text-xs`}
               />
             </Field>
-            <Field
-              label="Technology stack"
-              htmlFor="tech_stack"
+            <TechStackInput
+              value={form.tech_stack}
+              onChange={(next) => updateField("tech_stack", next)}
               error={fieldErrors.tech_stack}
-            >
-              <div className="flex gap-2">
-                <input
-                  id="tech_stack"
-                  aria-label="Add technology"
-                  value={techInput}
-                  onChange={(event) => setTechInput(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      addTechnology();
-                    }
-                  }}
-                  className={INPUT_CLASS}
-                  placeholder="Type a technology and press Enter"
-                />
-                <button
-                  type="button"
-                  onClick={addTechnology}
-                  className="inline-flex h-10 shrink-0 items-center gap-1 rounded-md border border-border bg-background px-3 text-xs text-foreground hover:bg-accent"
-                >
-                  <Plus className="size-3.5" />
-                  Add
-                </button>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {form.tech_stack.map((technology) => (
-                  <span
-                    key={technology}
-                    className="inline-flex items-center gap-1 rounded-sm border border-border bg-background px-2 py-1 font-mono text-[11px] text-foreground"
-                  >
-                    {technology}
-                    <button
-                      type="button"
-                      aria-label={`Remove ${technology}`}
-                      onClick={() =>
-                        updateField(
-                          "tech_stack",
-                          form.tech_stack.filter((item) => item !== technology)
-                        )
-                      }
-                      className="text-muted-foreground hover:text-foreground"
-                    >
-                      <X className="size-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            </Field>
+            />
           </section>
 
           <section className="space-y-5 rounded-md border border-border bg-card p-5 sm:p-6">
@@ -687,13 +626,19 @@ export function EditProjectForm({
               </p>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {form.tech_stack.slice(0, 4).map((technology) => (
-                  <span
+                  <TechBadge
                     key={technology}
-                    className="rounded-sm border border-border bg-background px-2 py-1 font-mono text-[10px] text-muted-foreground"
-                  >
-                    {technology}
-                  </span>
+                    tech={technology}
+                    size="sm"
+                  />
                 ))}
+              </div>
+              <div className="mt-4 flex items-center justify-end border-t border-border pt-3 font-mono text-[10px] text-muted-foreground">
+                {form.repo_url
+                  ? "Source"
+                  : form.live_url
+                    ? "Live"
+                    : "View Build"}
               </div>
             </div>
           </article>
