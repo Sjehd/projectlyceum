@@ -108,10 +108,10 @@ export default async function BuilderOgImage({
     const campus = getUniversityShort(String(profile.university));
     const roleLabel =
       profile.role === "admin"
-        ? "BDFL · MAINTAINER"
+        ? "ADMIN"
         : profile.role === "moderator"
           ? "MODERATOR"
-          : "BUILDER";
+          : null;
 
     return new ImageResponse(
       (
@@ -167,19 +167,21 @@ export default async function BuilderOgImage({
                 </div>
               </div>
               <div style={{ display: "flex", gap: 10 }}>
-                <div
-                  style={{
-                    display: "flex",
-                    border: "1px solid #1F1F23",
-                    borderRadius: 999,
-                    padding: "8px 14px",
-                    fontFamily: "JetBrains Mono",
-                    fontSize: 14,
-                    color: "#A1A1AA",
-                  }}
-                >
-                  {roleLabel}
-                </div>
+                {roleLabel ? (
+                  <div
+                    style={{
+                      display: "flex",
+                      border: "1px solid #1F1F23",
+                      borderRadius: 999,
+                      padding: "8px 14px",
+                      fontFamily: "JetBrains Mono",
+                      fontSize: 14,
+                      color: "#A1A1AA",
+                    }}
+                  >
+                    {roleLabel}
+                  </div>
+                ) : null}
                 <div
                   style={{
                     display: "flex",

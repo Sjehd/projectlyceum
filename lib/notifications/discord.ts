@@ -8,7 +8,7 @@ interface SubmissionNotificationPayload {
   university: string;
   category: string;
   username: string;
-  repoUrl: string;
+  repoUrl: string | null;
   lookingForContributors: boolean;
 }
 
@@ -60,7 +60,9 @@ export async function notifyBdflSubmission(
               { name: "Tagline", value: payload.tagline, inline: false },
               {
                 name: "Repository",
-                value: payload.repoUrl,
+                value:
+                  payload.repoUrl ||
+                  "Not provided (Private / Closed Source)",
                 inline: false,
               },
               {

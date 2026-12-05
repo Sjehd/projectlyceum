@@ -35,6 +35,7 @@ import { ContactChannelBox } from "@/components/projects/contact-channel-box";
 import { GithubIcon, LinkedinIcon } from "@/components/icons/social-icons";
 import { formatDate } from "@/lib/utils/format-date";
 import type { Profile, Project, ProjectWithAuthor } from "@/types/database";
+import { TechBadge } from "@/components/ui/tech-badge";
 
 interface ProjectDetailRecord extends Project {
     profiles: Profile | null;
@@ -226,7 +227,7 @@ export default async function ProjectDetailPage({
                                     <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-foreground">
                                         {project.moderation_status === "rejected"
                                             ? "Moderation Status · Needs Revision"
-                                            : "Moderation Status · Pending BDFL Approval"}
+                                            : "Moderation Status · Pending Approval"}
                                     </p>
                                     <p className="text-xs leading-relaxed text-muted-foreground">
                                         {project.moderation_status === "rejected"
@@ -352,16 +353,18 @@ export default async function ProjectDetailPage({
                                     <span>Open Live Demo</span>
                                 </a>
                             )}
-                            <a
-                                href={project.repo_url}
-                                target="_blank"
-                                rel="noreferrer noopener"
-                                className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:border-foreground/35 hover:bg-accent"
-                            >
-                                <GithubIcon className="size-4" />
-                                <span>View Source Code</span>
-                                <ArrowUpRight className="size-3.5 text-muted-foreground" />
-                            </a>
+                            {project.repo_url && (
+                                <a
+                                    href={project.repo_url}
+                                    target="_blank"
+                                    rel="noreferrer noopener"
+                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:border-foreground/35 hover:bg-accent"
+                                >
+                                    <GithubIcon className="size-4" />
+                                    <span>View Source Code</span>
+                                    <ArrowUpRight className="size-3.5 text-muted-foreground" />
+                                </a>
+                            )}
                         </div>
 
                         {/* Overview & Documentation */}
@@ -405,16 +408,24 @@ export default async function ProjectDetailPage({
                                     </a>
                                 )}
 
-                                <a
-                                    href={project.repo_url}
-                                    target="_blank"
-                                    rel="noreferrer noopener"
-                                    className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:border-foreground/35 hover:bg-accent"
-                                >
-                                    <GithubIcon className="size-4" />
-                                    <span>Inspect Repository</span>
-                                    <ArrowUpRight className="size-3.5 text-muted-foreground" />
-                                </a>
+                                {!project.repo_url && !project.live_url && (
+                                    <div className="rounded-md border border-border bg-background px-3 py-2.5 text-center font-mono text-[11px] text-muted-foreground">
+                                        Private / Closed-Source Build
+                                    </div>
+                                )}
+
+                                {project.repo_url && (
+                                    <a
+                                        href={project.repo_url}
+                                        target="_blank"
+                                        rel="noreferrer noopener"
+                                        className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:border-foreground/35 hover:bg-accent"
+                                    >
+                                        <GithubIcon className="size-4" />
+                                        <span>Inspect Repository</span>
+                                        <ArrowUpRight className="size-3.5 text-muted-foreground" />
+                                    </a>
+                                )}
 
                                 <UpvoteButton
                                     projectId={project.id}
@@ -557,12 +568,12 @@ export default async function ProjectDetailPage({
 
                                 <div className="flex flex-wrap gap-1.5">
                                     {project.tech_stack.map((tech) => (
-                                        <span
+                                        <TechBadge
                                             key={tech}
-                                            className="rounded-sm border border-border bg-background px-2.5 py-1 font-mono text-[11px] text-foreground"
-                                        >
-                                            {tech}
-                                        </span>
+                                            tech={tech}
+                                            size="md"
+                                            clickable
+                                        />
                                     ))}
                                 </div>
                             </div>

@@ -7,8 +7,8 @@ interface AdminAccessDeniedProps {
 }
 
 export function AdminAccessDenied({
-  title = "BDFL Admin Clearance Required",
-  description = "This control plane section is restricted exclusively to the Project Lyceum BDFL Administrator. Moderators can manage project approvals and archive curation.",
+  title = "Admin Access Required",
+  description = "This control plane section is restricted to Administrators. Moderators can manage project approvals and archive curation.",
 }: AdminAccessDeniedProps) {
   return (
     <div className="flex flex-col items-center justify-center rounded-md border border-border bg-card px-6 py-20 text-center">

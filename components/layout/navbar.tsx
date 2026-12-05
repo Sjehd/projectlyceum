@@ -31,11 +31,12 @@ async function getNavUser(): Promise<NavUser | null> {
       (user.user_metadata?.user_name as string | undefined) ||
       user.email?.split("@")[0] ||
       "builder";
-
-    const role: UserRole =
-      profile?.role === "admin" || profile?.role === "moderator"
-        ? profile.role
-        : "builder";
+    const role: "admin" | "moderator" | "builder" =
+      profile?.role === "admin"
+        ? "admin"
+        : profile?.role === "moderator"
+          ? "moderator"
+          : "builder";
 
     return {
       id: user.id,
@@ -52,7 +53,7 @@ async function getNavUser(): Promise<NavUser | null> {
         (user.user_metadata?.picture as string | undefined) ||
         null,
       role,
-      isStaff: role === "admin" || role === "moderator",
+      isStaff: profile?.role === "admin" || profile?.role === "moderator",
     };
   } catch {
     return null;

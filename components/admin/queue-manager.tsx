@@ -28,6 +28,7 @@ import type { ProjectWithAuthor } from "@/types/database";
 import { cn } from "@/lib/utils";
 import { GithubIcon } from "@/components/icons/social-icons";
 import { formatDateTime } from "@/lib/utils/format-date";
+import { TechBadge } from "@/components/ui/tech-badge";
 
 interface QueueManagerProps {
   initialProjects: ProjectWithAuthor[];
@@ -276,16 +277,22 @@ export function QueueManager({
 
                     {/* Quick Verification Links */}
                     <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <a
-                        href={project.repo_url}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        className="inline-flex h-7 items-center gap-1.5 rounded-sm border border-border bg-background px-2.5 font-mono text-[11px] text-foreground transition-colors hover:border-foreground/35"
-                      >
-                        <GithubIcon className="size-3" />
-                        <span>Inspect Repo</span>
-                        <ArrowUpRight className="size-3 text-muted-foreground" />
-                      </a>
+                      {project.repo_url ? (
+                        <a
+                          href={project.repo_url}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="inline-flex h-7 items-center gap-1.5 rounded-sm border border-border bg-background px-2.5 font-mono text-[11px] text-foreground transition-colors hover:border-foreground/35"
+                        >
+                          <GithubIcon className="size-3" />
+                          <span>Inspect Repo</span>
+                          <ArrowUpRight className="size-3 text-muted-foreground" />
+                        </a>
+                      ) : (
+                        <span className="inline-flex h-7 items-center rounded-sm border border-border bg-background px-2.5 font-mono text-[11px] text-muted-foreground">
+                          No Public Repo
+                        </span>
+                      )}
 
                       {project.live_url && (
                         <a
@@ -375,12 +382,7 @@ export function QueueManager({
                       Stack:
                     </span>
                     {project.tech_stack.map((tech) => (
-                      <span
-                        key={tech}
-                        className="rounded-sm border border-border bg-card px-2 py-0.5 font-mono text-[10px] text-foreground"
-                      >
-                        {tech}
-                      </span>
+                      <TechBadge key={tech} tech={tech} size="sm" clickable />
                     ))}
                   </div>
 

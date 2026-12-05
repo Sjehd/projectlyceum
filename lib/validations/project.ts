@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeTechTag } from "@/config/tech-stack";
 import {
   CONTRIBUTOR_ROLES,
   PROJECT_CATEGORIES,
@@ -36,7 +37,12 @@ export const projectSubmissionSchema = z
     repo_url: z
       .string()
       .trim()
-      .regex(/^https?:\/\//, "Repository URL must start with https:// or http://."),
+      .refine(
+        (val) => val === "" || /^https?:\/\//.test(val),
+        "Repository URL must start with https:// or http://."
+      )
+      .optional()
+      .default(""),
     live_url: z
       .string()
       .trim()
@@ -51,7 +57,19 @@ export const projectSubmissionSchema = z
     tech_stack: z
       .array(z.string().trim().min(1).max(32))
       .min(1, "Add at least one technology (e.g., Next.js, Python, Rust).")
-      .max(12, "You can add up to 12 technologies."),
+      .max(12, "You can add up to 12 technologies.")
+      .transform((tags) => {
+        const seen = new Set<string>();
+        return tags.reduce<string[]>((normalized, raw) => {
+          const tag = normalizeTechTag(raw);
+          const key = tag.toLowerCase();
+          if (tag && !seen.has(key)) {
+            seen.add(key);
+            normalized.push(tag);
+          }
+          return normalized;
+        }, []);
+      }),
     github_stars: z.number().int().min(0).default(0),
     license: z.string().trim().max(40).nullable().optional(),
     looking_for_contributors: z.boolean().default(false),

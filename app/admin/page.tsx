@@ -149,7 +149,7 @@ export default async function AdminOverviewPage() {
         <div className="space-y-1.5">
           <p className="font-mono text-[11px] tracking-[0.2em] uppercase text-muted-foreground">
             {staff.isAdmin
-              ? "BDFL Governance · Full Control"
+              ? "Admin Governance · Full Control"
               : "Moderation Clearance · Triage"}
           </p>
           <h1 className="font-serif text-2xl font-medium tracking-[0.05em] uppercase text-foreground sm:text-3xl">
@@ -257,7 +257,7 @@ export default async function AdminOverviewPage() {
             {buildersCount}
           </p>
           <p className="mt-1 text-[11px] text-muted-foreground">
-            {staffCount} staff ({staff.isAdmin ? "BDFL + Mods" : "Active"})
+            {staffCount} staff ({staff.isAdmin ? "Admins & Mods" : "Active"})
           </p>
         </div>
       </section>
@@ -365,8 +365,8 @@ export default async function AdminOverviewPage() {
                 </p>
                 <h2 className="mt-0.5 text-sm font-medium text-foreground">
                   {staff.isAdmin
-                    ? "BDFL Administrator"
-                    : "Community Moderator"}
+                    ? "Admin"
+                    : "Moderator"}
                 </h2>
               </div>
               <ShieldCheck className="size-4 text-primary" />
@@ -395,7 +395,7 @@ export default async function AdminOverviewPage() {
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-sm border border-border/60 bg-background/40 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground/60">
                       <Lock className="size-2.5" />
-                      BDFL Only
+                      Admin Only
                     </span>
                   )}
                 </li>

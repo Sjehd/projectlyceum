@@ -47,13 +47,13 @@ async function getHomeData(): Promise<{
         .eq("is_approved", true)
         .eq("is_featured", true)
         .order("created_at", { ascending: false })
-        .limit(3),
+        .limit(4),
       supabase
         .from("projects")
         .select(PROJECT_CARD_SELECT)
         .eq("is_approved", true)
         .order("created_at", { ascending: false })
-        .limit(6),
+        .limit(8),
       fetchArchiveFacets(),
     ]);
 
@@ -372,7 +372,7 @@ export default async function HomePage() {
                     <ArrowUpRight className="size-3.5" />
                   </Link>
                 </div>
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                   {data.featured.map((project) => (
                     <ProjectCard key={project.id} project={project} />
                   ))}
@@ -399,7 +399,7 @@ export default async function HomePage() {
                     <ArrowUpRight className="size-3.5" />
                   </Link>
                 </div>
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                   {data.latest.map((project) => (
                     <ProjectCard key={project.id} project={project} />
                   ))}

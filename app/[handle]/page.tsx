@@ -11,6 +11,7 @@ import {
     FolderGit2,
     Globe,
     Layers,
+    Shield,
     ShieldCheck,
     Star,
     Users,
@@ -31,6 +32,8 @@ import { ProfileProjectsTabs } from "@/components/profile/profile-projects-tabs"
 import { GithubIcon, LinkedinIcon } from "@/components/icons/social-icons";
 import { formatMonthYear } from "@/lib/utils/format-date";
 import type { Profile, ProjectCardItem } from "@/types/database";
+import { TechBadge } from "@/components/ui/tech-badge";
+import { normalizeTechTag } from "@/config/tech-stack";
 
 const USERNAME_REGEX = /^[a-z0-9][a-z0-9_-]{1,38}[a-z0-9]$/;
 
@@ -59,10 +62,10 @@ function getUniversityLabel(id: string): string {
     return match ? match.label : id;
 }
 
-function getRoleBadgeLabel(role: Profile["role"]): string {
-    if (role === "admin") return "BDFL · Maintainer";
+function getRoleBadgeLabel(role: Profile["role"]): string | null {
+    if (role === "admin") return "Admin";
     if (role === "moderator") return "Moderator";
-    return "Builder";
+    return null;
 }
 
 async function fetchProfileByUsername(
@@ -225,12 +228,13 @@ export default async function BuilderProfilePage({
     const techCounts = new Map<string, { label: string; count: number }>();
     for (const project of approvedProjects) {
         for (const rawTech of project.tech_stack) {
-            const key = rawTech.toLowerCase();
+            const normalized = normalizeTechTag(rawTech);
+            const key = normalized.toLowerCase();
             const existing = techCounts.get(key);
             if (existing) {
                 existing.count += 1;
             } else {
-                techCounts.set(key, { label: rawTech, count: 1 });
+                techCounts.set(key, { label: normalized, count: 1 });
             }
         }
     }
@@ -239,6 +243,7 @@ export default async function BuilderProfilePage({
         .slice(0, 14);
 
     const displayName = profile.full_name || profile.username;
+    const roleLabel = getRoleBadgeLabel(profile.role);
     const initials = displayName.slice(0, 2).toUpperCase();
     const profileUrl = `${SITE_CONFIG.url}/@${profile.username}`;
 
@@ -291,12 +296,16 @@ export default async function BuilderProfilePage({
                                 )}
 
                                 <div className="min-w-0 flex-1 space-y-1.5">
-                                    <span className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-background px-2 py-0.5 font-mono text-[10px] tracking-wider uppercase text-foreground">
-                                        {profile.role !== "builder" && (
-                                            <ShieldCheck className="size-3 text-primary" />
-                                        )}
-                                        <span>{getRoleBadgeLabel(profile.role)}</span>
-                                    </span>
+                                    {roleLabel && (
+                                        <span className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-background px-2 py-0.5 font-mono text-[10px] tracking-wider uppercase text-foreground">
+                                            {profile.role === "admin" ? (
+                                                <ShieldCheck className="size-3 text-primary" />
+                                            ) : (
+                                                <Shield className="size-3 text-muted-foreground" />
+                                            )}
+                                            <span>{roleLabel}</span>
+                                        </span>
+                                    )}
 
                                     <h1 className="truncate font-serif text-2xl font-medium tracking-[0.03em] text-foreground">
                                         {displayName}
@@ -474,18 +483,13 @@ export default async function BuilderProfilePage({
 
                                 <div className="flex flex-wrap gap-1.5">
                                     {topTechStack.map((item) => (
-                                        <Link
+                                        <TechBadge
                                             key={item.label}
-                                            href={`/archive?q=${encodeURIComponent(item.label)}`}
-                                            className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-background px-2.5 py-1 font-mono text-[11px] text-foreground transition-colors hover:border-foreground/35"
-                                        >
-                                            <span>{item.label}</span>
-                                            {item.count > 1 && (
-                                                <span className="text-[10px] text-muted-foreground">
-                                                    ×{item.count}
-                                                </span>
-                                            )}
-                                        </Link>
+                                            tech={item.label}
+                                            size="md"
+                                            count={item.count}
+                                            clickable
+                                        />
                                     ))}
                                 </div>
                             </section>
