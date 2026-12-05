@@ -59,7 +59,7 @@ export async function submitProjectAction(
   const data = parsed.data;
   const normalizedTechStack = Array.from(
     new Map(
-      data.tech_stack.map((tag) => {
+      data.tech_stack.map((tag: string) => {
         const normalized = normalizeTechTag(tag);
         return [normalized.toLowerCase(), normalized] as const;
       })
