@@ -13,13 +13,11 @@ import {
   FolderGit2,
   ImagePlus,
   Loader2,
-  Plus,
   ShieldCheck,
   Sparkles,
   Star,
   Upload,
   Users,
-  X,
 } from "lucide-react";
 import {
   CONTRIBUTOR_ROLES,

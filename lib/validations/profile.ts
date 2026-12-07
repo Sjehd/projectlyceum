@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { UNIVERSITIES } from "@/config/constants";
+import { isHttpUrl } from "@/lib/utils/url";
 
 const validUniversityIds = UNIVERSITIES.map((u) => u.id) as [
   string,
@@ -11,7 +12,7 @@ const optionalUrlSchema = z
   .trim()
   .max(200, "URL cannot exceed 200 characters.")
   .refine(
-    (val) => val === "" || /^https?:\/\/.+/.test(val),
+    (val) => val === "" || isHttpUrl(val),
     "URL must start with https:// or http://."
   )
   .optional()

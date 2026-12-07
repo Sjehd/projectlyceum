@@ -90,6 +90,11 @@ export function QueueManager({
       startTransition(() => {
         router.refresh();
       });
+    } catch {
+      setBanner({
+        type: "error",
+        text: "Could not approve project. Please try again.",
+      });
     } finally {
       setBusyId(null);
     }
@@ -118,6 +123,11 @@ export function QueueManager({
 
       startTransition(() => {
         router.refresh();
+      });
+    } catch {
+      setBanner({
+        type: "error",
+        text: "Could not reject project. Please try again.",
       });
     } finally {
       setBusyId(null);

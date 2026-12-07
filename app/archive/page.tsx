@@ -199,7 +199,7 @@ export default async function ArchivePage({ searchParams }: ArchivePageProps) {
   }
 
   const totalPages = Math.max(1, Math.ceil(totalMatching / ARCHIVE_PAGE_SIZE));
-  if (totalMatching > 0 && filters.page > totalPages) {
+  if (filters.page > totalPages) {
     redirect(buildArchiveHref(filters, { page: totalPages }));
   }
   const currentPage = Math.min(filters.page, totalPages);

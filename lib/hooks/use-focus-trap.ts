@@ -60,10 +60,31 @@ export function useFocusTrap<T extends HTMLElement>(
 
       const first = elements[0];
       const last = elements[elements.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      const activeElement = document.activeElement;
+      const activeIndex =
+        activeElement instanceof HTMLElement ? elements.indexOf(activeElement) : -1;
+      if (activeIndex === -1 && activeElement instanceof HTMLElement) {
+        const controlledElement = elements.find(
+          (element) => element.getAttribute("aria-controls") === activeElement.id
+        );
+        const controlledIndex = controlledElement
+          ? elements.indexOf(controlledElement)
+          : -1;
+
+        if (controlledIndex >= 0) {
+          event.preventDefault();
+          const nextIndex = event.shiftKey
+            ? (controlledIndex - 1 + elements.length) % elements.length
+            : (controlledIndex + 1) % elements.length;
+          elements[nextIndex]?.focus();
+          return;
+        }
+      }
+
+      if (event.shiftKey && activeElement === first) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (!event.shiftKey && activeElement === last) {
         event.preventDefault();
         first.focus();
       }

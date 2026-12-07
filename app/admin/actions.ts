@@ -449,8 +449,7 @@ export async function deleteProjectPermanentlyAction(
   if (!admin) {
     return {
       success: false,
-      error:
-        "Forbidden. Only the BDFL Administrator can permanently delete builds.",
+      error: "Forbidden. Only an Admin can permanently delete builds.",
     };
   }
 
@@ -485,13 +484,22 @@ export async function deleteProjectPermanentlyAction(
     };
   }
 
-  // Clean up hosted WebP thumbnail so storage stays lean on free tier
+  let cleanedThumbnail = false;
+  let thumbnailCleanupFailed = false;
   const storagePath = extractThumbnailStoragePath(
     target.thumbnail_url,
     target.owner_id
   );
   if (storagePath) {
-    await supabase.storage.from("project-thumbnails").remove([storagePath]);
+    const { error: storageError } = await supabase.storage
+      .from("project-thumbnails")
+      .remove([storagePath]);
+    if (storageError) {
+      thumbnailCleanupFailed = true;
+      console.error("[admin] failed to remove deleted project thumbnail", storageError);
+    } else {
+      cleanedThumbnail = true;
+    }
   }
 
   const auditRecorded = await logAdminAction({
@@ -504,7 +512,7 @@ export async function deleteProjectPermanentlyAction(
     metadata: {
       slug: target.slug,
       owner_id: target.owner_id,
-      cleaned_thumbnail: Boolean(storagePath),
+      cleaned_thumbnail: cleanedThumbnail,
     },
   });
 
@@ -512,7 +520,12 @@ export async function deleteProjectPermanentlyAction(
 
   return {
     success: true,
-    message: `"${target.title}" was permanently deleted.${auditWarning(auditRecorded)}`,
+    message:
+      `"${target.title}" was permanently deleted.` +
+      (thumbnailCleanupFailed
+        ? " Thumbnail cleanup failed; please remove the orphaned file manually."
+        : "") +
+      auditWarning(auditRecorded),
   };
 }
 
@@ -527,7 +540,7 @@ export async function updateUserRoleAction(
   if (!admin) {
     return {
       success: false,
-      error: "Forbidden. Only the BDFL Administrator can manage staff roles.",
+      error: "Forbidden. Only an Admin can manage staff roles.",
     };
   }
 
@@ -542,8 +555,7 @@ export async function updateUserRoleAction(
   if (parsed.data.targetUserId === admin.userId) {
     return {
       success: false,
-      error:
-        "BDFL protection: You cannot modify your own administrator role here.",
+      error: "You cannot modify your own administrator role here.",
     };
   }
 
@@ -562,8 +574,7 @@ export async function updateUserRoleAction(
   if (targetProfile.role === "admin") {
     return {
       success: false,
-      error:
-        "Cannot demote another BDFL Administrator via web UI. Use direct SQL.",
+      error: "Cannot demote another Admin via the web UI. Use direct SQL.",
     };
   }
 
@@ -574,15 +585,24 @@ export async function updateUserRoleAction(
     };
   }
 
-  const { error: updateError } = await supabase
+  const { data: updatedProfile, error: updateError } = await supabase
     .from("profiles")
     .update({ role: parsed.data.newRole })
-    .eq("id", targetProfile.id);
+    .eq("id", targetProfile.id)
+    .eq("role", targetProfile.role)
+    .select("id")
+    .maybeSingle();
 
   if (updateError) {
     return {
       success: false,
       error: updateError.message || "Failed to update builder role.",
+    };
+  }
+  if (!updatedProfile) {
+    return {
+      success: false,
+      error: "This user's role changed during the update. Please refresh.",
     };
   }
 
@@ -611,7 +631,7 @@ export async function updateUserRoleAction(
     success: true,
     message:
       (parsed.data.newRole === "moderator"
-        ? `@${targetProfile.username} promoted to Community Moderator.`
+        ? `@${targetProfile.username} promoted to Moderator.`
         : `@${targetProfile.username} returned to standard Builder role.`) +
       auditWarning(auditRecorded),
   };

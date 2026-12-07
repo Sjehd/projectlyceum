@@ -129,6 +129,11 @@ export function ProjectsManager({
       startTransition(() => {
         router.refresh();
       });
+    } catch {
+      setBanner({
+        type: "error",
+        text: "Action failed. Please try again.",
+      });
     } finally {
       setBusyId(null);
     }

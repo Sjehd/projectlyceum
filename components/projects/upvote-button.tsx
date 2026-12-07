@@ -48,23 +48,29 @@ export function UpvoteButton({
     setCount(Math.max(0, prevCount + (prevUpvoted ? -1 : 1)));
 
     startTransition(async () => {
-      const result = await toggleUpvoteAction(projectId, slug);
+      try {
+        const result = await toggleUpvoteAction(projectId, slug);
 
-      if (!result.success) {
-        setUpvoted(prevUpvoted);
-        setCount(prevCount);
+        if (!result.success) {
+          setUpvoted(prevUpvoted);
+          setCount(prevCount);
 
-        if (result.requiresAuth) {
-          router.push(`/login?next=${encodeURIComponent(`/p/${slug}`)}`);
+          if (result.requiresAuth) {
+            router.push(`/login?next=${encodeURIComponent(`/p/${slug}`)}`);
+            return;
+          }
+
+          setErrorMsg(result.error || "Unable to update upvote.");
           return;
         }
 
-        setErrorMsg(result.error || "Unable to update upvote.");
-        return;
+        if (typeof result.upvoted === "boolean") setUpvoted(result.upvoted);
+        if (typeof result.upvoteCount === "number") setCount(result.upvoteCount);
+      } catch {
+        setUpvoted(prevUpvoted);
+        setCount(prevCount);
+        setErrorMsg("Unable to update upvote. Please try again.");
       }
-
-      if (typeof result.upvoted === "boolean") setUpvoted(result.upvoted);
-      if (typeof result.upvoteCount === "number") setCount(result.upvoteCount);
     });
   }
 

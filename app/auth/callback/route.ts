@@ -6,6 +6,10 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const next = searchParams.get("next") ?? "/";
+  const isLocalEnv = process.env.NODE_ENV === "development";
+  const redirectOrigin = isLocalEnv
+    ? origin
+    : new URL(SITE_CONFIG.url).origin;
 
   const safeNext =
     next.startsWith("/") &&
@@ -19,13 +23,11 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error) {
-      const isLocalEnv = process.env.NODE_ENV === "development";
-      const redirectOrigin = isLocalEnv
-        ? origin
-        : new URL(SITE_CONFIG.url).origin;
       return NextResponse.redirect(`${redirectOrigin}${safeNext}`);
     }
   }
 
-  return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`);
+  return NextResponse.redirect(
+    `${redirectOrigin}/login?error=auth_callback_failed`
+  );
 }
