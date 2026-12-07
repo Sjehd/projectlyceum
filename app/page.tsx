@@ -12,7 +12,9 @@ import {
 } from "lucide-react";
 import { ProjectCard } from "@/components/archive/project-card";
 import { LyceumLogo } from "@/components/brand/lyceum-logo";
+import { DiscordIcon } from "@/components/icons/social-icons";
 import { SITE_CONFIG } from "@/config/constants";
+import { getDiscordLiveStats } from "@/lib/discord/community";
 import {
   fetchArchiveFacets,
   PROJECT_CARD_SELECT,
@@ -84,7 +86,10 @@ async function getHomeData(): Promise<{
 
 export default async function HomePage() {
   await connection();
-  const data = await getHomeData();
+  const [data, discord] = await Promise.all([
+    getHomeData(),
+    getDiscordLiveStats(),
+  ]);
 
   if (data.error) {
     console.error("[home] failed to load homepage data", data.error);
@@ -115,7 +120,6 @@ export default async function HomePage() {
     <div className="relative overflow-hidden">
       {/* Architectural Hero Section */}
       <section className="lyceum-marble-sheen relative border-b border-border">
-        {/* Classical Fluted Colonnade Background Pattern */}
         <div
           aria-hidden="true"
           className="lyceum-fluted-bg pointer-events-none absolute inset-0"
@@ -166,28 +170,21 @@ export default async function HomePage() {
               className="hidden items-center justify-center lg:col-span-5 lg:flex xl:col-span-4"
             >
               <div className="relative flex size-72 items-center justify-center xl:size-80">
-                {/* Outer Architectural Compass Ring */}
                 <div className="absolute inset-0 rounded-full border border-border/80" />
-                {/* Inner Dashed Stone Ring */}
                 <div className="absolute inset-5 rounded-full border border-dashed border-border/60" />
-                {/* Subtle Axial Hairlines */}
                 <div className="absolute inset-x-0 top-1/2 h-px bg-linear-to-r from-transparent via-border/70 to-transparent" />
                 <div className="absolute inset-y-0 left-1/2 w-px bg-linear-to-b from-transparent via-border/70 to-transparent" />
-                {/* Soft Marble Radial Depth */}
                 <div className="absolute inset-8 rounded-full bg-[radial-gradient(circle,rgba(250,250,250,0.06)_0%,transparent_72%)]" />
 
-                {/* Corner Monolith Ticks */}
                 <span className="absolute left-3 top-3 size-2.5 border-l border-t border-foreground/25" />
                 <span className="absolute right-3 top-3 size-2.5 border-r border-t border-foreground/25" />
                 <span className="absolute bottom-3 left-3 size-2.5 border-b border-l border-foreground/25" />
                 <span className="absolute bottom-3 right-3 size-2.5 border-b border-r border-foreground/25" />
 
-                {/* Center Emblem Surface */}
                 <div className="relative flex size-48 items-center justify-center rounded-md border border-border bg-card/85 shadow-2xl backdrop-blur-sm xl:size-52">
                   <LyceumLogo size={148} className="opacity-95" />
                 </div>
 
-                {/* Subtle Bottom Architectural Stamp */}
                 <span className="absolute -bottom-3 rounded-sm border border-border bg-background px-2.5 py-0.5 font-mono text-[10px] tracking-[0.22em] uppercase text-muted-foreground">
                   LYCEUM · LK
                 </span>
@@ -214,7 +211,6 @@ export default async function HomePage() {
               </p>
             </div>
             <div className="bg-card px-4 py-4 sm:px-5">
-              {/* Plain text placeholder until Sponsors module is added */}
               <p className="font-mono text-lg font-medium text-foreground">
                 0
               </p>
@@ -234,13 +230,12 @@ export default async function HomePage() {
         </div>
       </section>
 
-{/* Architectural Pillars / Feature Section */}
+      {/* Architectural Pillars / Feature Section */}
       <section
         aria-labelledby="lyceum-pillars-heading"
         className="border-b border-border bg-background"
       >
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16">
-          {/* Compact Section Header */}
           <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="font-mono text-[11px] tracking-[0.18em] uppercase text-muted-foreground">
@@ -260,7 +255,6 @@ export default async function HomePage() {
             </p>
           </div>
 
-          {/* Hairline-Bordered 4-Pillar Grid */}
           <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
             {[
               {
@@ -276,7 +270,7 @@ export default async function HomePage() {
                 icon: GitBranch,
                 title: "1-Click GitHub Sync",
                 description:
-                  "Import any public repository in seconds—tech stack, stars, license, and README sync automatically with crisp client-side WebP thumbnails.",
+                  "Import any public repository in seconds-tech stack, stars, license, and README sync automatically with crisp client-side WebP thumbnails.",
                 meta: "GITHUB API · WEBP",
               },
               {
@@ -331,8 +325,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-
-      {/* Curated Showcase Sections */}
+      {/* Curated Showcase & Unified Community Section */}
       <div className="mx-auto max-w-7xl space-y-14 px-4 py-12 sm:px-6 sm:py-16">
         {data.totalApproved === 0 ? (
           <section className="rounded-md border border-border bg-card px-6 py-14 text-center">
@@ -406,34 +399,164 @@ export default async function HomePage() {
                 </div>
               </section>
             )}
-
-            <section className="flex flex-col gap-5 rounded-md border border-border bg-card p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-              <div className="flex items-start gap-4">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border bg-background">
-                  <Users className="size-4 text-muted-foreground" />
-                </div>
-                <div>
-                  <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-muted-foreground">
-                    Build together
-                  </p>
-                  <h2 className="mt-1 font-serif text-xl font-medium text-foreground">
-                    {data.contributorsCount} open collaborations
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Find a Sri Lankan project looking for your skills.
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/archive?contributors=1"
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-              >
-                Explore collaborations
-                <ArrowUpRight className="size-3.5" />
-              </Link>
-            </section>
           </>
         )}
+
+        {/* Unified Collaboration & Discord Courtyard Section */}
+        <section
+          aria-labelledby="lyceum-courtyard-heading"
+          className="overflow-hidden rounded-md border border-border bg-card"
+        >
+          {/* Unified Header Strip */}
+          <div className="flex flex-col gap-4 border-b border-border bg-background/50 px-6 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+            <div className="flex items-center gap-3.5">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border bg-card">
+                <Users className="size-4 text-foreground" />
+              </div>
+              <div>
+                <p className="font-mono text-[11px] tracking-[0.16em] uppercase text-muted-foreground">
+                  Build Together · The Courtyard
+                </p>
+                <h2
+                  id="lyceum-courtyard-heading"
+                  className="mt-0.5 font-serif text-xl font-medium tracking-[0.04em] text-foreground"
+                >
+                  Collaborate Across Campuses
+                </h2>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/archive?contributors=1"
+                className="inline-flex items-center gap-2 rounded-sm border border-border bg-card px-3 py-1.5 font-mono text-[11px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+              >
+                <span className="size-1.5 rounded-full bg-primary" />
+                <span className="text-foreground">
+                  {data.contributorsCount}
+                </span>
+                <span>
+                  open{" "}
+                  {data.contributorsCount === 1
+                    ? "collaboration"
+                    : "collaborations"}
+                </span>
+              </Link>
+
+              <Link
+                href="/discord"
+                className="inline-flex items-center gap-2 rounded-sm border border-border bg-card px-3 py-1.5 font-mono text-[11px] text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+              >
+                <DiscordIcon className="size-3.5 text-foreground" />
+                {discord.onlineCount !== null ? (
+                  <>
+                    <span className="text-foreground">
+                      {discord.onlineCount}
+                    </span>
+                    <span>online on Discord</span>
+                  </>
+                ) : (
+                  <span>Discord Live</span>
+                )}
+              </Link>
+            </div>
+          </div>
+
+          {/* Symmetrical 3-Column Hairline Grid */}
+          <div className="grid grid-cols-1 gap-px bg-border lg:grid-cols-3">
+            {/* 01: Contribute */}
+            <div className="flex flex-col justify-between gap-6 bg-card p-6 transition-colors hover:bg-secondary/30 sm:p-8">
+              <div className="space-y-2">
+                <p className="font-mono text-[10px] tracking-[0.18em] uppercase text-muted-foreground">
+                  01 · Contribute
+                </p>
+                <h3 className="text-base font-medium tracking-tight text-foreground">
+                  Join an active build
+                </h3>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Lend your engineering, design, or research skills to Sri
+                  Lankan student projects actively looking for contributors.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Link
+                  href="/archive?contributors=1"
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-accent"
+                >
+                  <span>Explore collaborations</span>
+                  <ArrowUpRight className="size-3.5" />
+                </Link>
+              </div>
+            </div>
+
+            {/* 02: Recruit */}
+            <div className="flex flex-col justify-between gap-6 bg-card p-6 transition-colors hover:bg-secondary/30 sm:p-8">
+              <div className="space-y-2">
+                <p className="font-mono text-[10px] tracking-[0.18em] uppercase text-muted-foreground">
+                  02 · Recruit
+                </p>
+                <h3 className="text-base font-medium tracking-tight text-foreground">
+                  Bring teammates to your project
+                </h3>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Ship your own build, tag the exact roles you need, and invite
+                  makers from campuses across Sri Lanka onto your team.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Link
+                  href="/submit"
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-border bg-background px-4 text-xs font-medium text-foreground transition-colors hover:border-foreground/30 hover:bg-accent"
+                >
+                  <Plus className="size-3.5" />
+                  <span>Submit &amp; recruit</span>
+                </Link>
+              </div>
+            </div>
+
+            {/* 03: Discord Workshop */}
+            <div className="flex flex-col justify-between gap-6 bg-card p-6 transition-colors hover:bg-secondary/30 sm:p-8">
+              <div className="space-y-2">
+                <p className="font-mono text-[10px] tracking-[0.18em] uppercase text-muted-foreground">
+                  03 · Live Workshop
+                </p>
+                <h3 className="text-base font-medium tracking-tight text-foreground">
+                  Build alongside makers on Discord
+                </h3>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Share WIP screenshots in{" "}
+                  <span className="font-mono text-xs text-foreground">
+                    #ship-log
+                  </span>
+                  , debug architecture, and get real-time alerts when builds
+                  publish.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <a
+                  href={SITE_CONFIG.discordInvite}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-primary px-4 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                >
+                  <DiscordIcon className="size-3.5" />
+                  <span>Join Discord</span>
+                  <ArrowUpRight className="size-3.5" />
+                </a>
+
+                <Link
+                  href="/discord"
+                  className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-background px-3.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+                >
+                  Explore Channels
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );

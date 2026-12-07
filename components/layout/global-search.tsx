@@ -103,7 +103,7 @@ export function GlobalSearch({ variant, className }: GlobalSearchProps) {
     return () => cancelAnimationFrame(frame);
   }, [open]);
 
-  // Debounced live search (only calls setState inside async callbacks — 100% React 19 lint compliant)
+  // Debounced live search (only calls setState inside async callbacks - 100% React 19 lint compliant)
   useEffect(() => {
     if (!open) return;
 

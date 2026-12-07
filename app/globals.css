@@ -52,7 +52,7 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Project Lyceum — Monochrome Stone & Marble (Always Dark Architectural System) */
+/* Project Lyceum - Monochrome Stone & Marble (Always Dark Architectural System) */
 :root,
 .dark {
   --background: #0A0A0B;

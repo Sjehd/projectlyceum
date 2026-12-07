@@ -12,7 +12,8 @@ import {
   Plus,
   Shield,
   ShieldCheck,
-  Shield,
+  Star,
+  User,
   X,
 } from "lucide-react";
 import { SITE_CONFIG } from "@/config/constants";
@@ -25,15 +26,19 @@ import { createClient } from "@/lib/supabase/client";
 import type { UserRole } from "@/types/database";
 import { cn } from "@/lib/utils";
 
+export interface NavUser {
+  id: string;
+  email?: string;
+  username: string;
+  fullName: string | null;
+  avatarUrl: string | null;
+  role: UserRole;
+  isStaff: boolean;
+}
+
 interface NavbarActionsProps {
-  user: {
-    id: string;
-    email?: string;
-    username: string;
-    avatarUrl: string | null;
-    role: "admin" | "moderator" | "builder";
-    isStaff: boolean;
-  } | null;
+  user: NavUser | null;
+  githubStars: number | null;
 }
 
 export function NavbarActions({ user, githubStars }: NavbarActionsProps) {
@@ -44,19 +49,6 @@ export function NavbarActions({ user, githubStars }: NavbarActionsProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
-  const accountRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!accountOpen) return;
-    function handleMouseDown(event: MouseEvent) {
-      if (!accountRef.current?.contains(event.target as Node)) {
-        setAccountOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleMouseDown);
-    return () => document.removeEventListener("mousedown", handleMouseDown);
-  }, [accountOpen]);
 
   useFocusTrap(drawerRef, drawerOpen, () => setDrawerOpen(false));
 
@@ -130,110 +122,142 @@ export function NavbarActions({ user, githubStars }: NavbarActionsProps) {
           )}
         </a>
 
-        {/* Authenticated User Avatar + Dropdown Menu (Works cleanly on BOTH Desktop & Mobile) */}
+        {/* Authenticated User Avatar + Dropdown Menu (Desktop & Mobile) */}
         {user ? (
-          <>
-            {user.isStaff && (
-              <Link
-                href="/admin"
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                title="Moderation Control Center"
-              >
-                <ShieldCheck className="size-3.5" />
-                <span>Control Center</span>
-              </Link>
-            )}
-            <Link
-              href="/submit"
-              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          <div ref={dropdownContainerRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-label="Open account menu"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              className={cn(
+                "flex h-9 items-center gap-1.5 rounded-full border p-0.5 pr-2 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                menuOpen
+                  ? "border-foreground/40 bg-secondary"
+                  : "border-border bg-card hover:border-foreground/30"
+              )}
             >
-              <Plus className="size-3.5" />
-              Submit Project
-            </Link>
-            <div ref={accountRef} className="relative ml-1 border-l border-border pl-3">
-              <button
-                type="button"
-                onClick={() => setAccountOpen((open) => !open)}
-                aria-expanded={accountOpen}
-                className="flex h-8 items-center gap-2 rounded-md border border-border bg-card px-2 text-xs text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              >
+              <span className="relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border/80 bg-background">
                 {user.avatarUrl ? (
                   <Image
                     src={user.avatarUrl}
-                    alt=""
-                    width={20}
-                    height={20}
+                    alt={displayName}
+                    width={28}
+                    height={28}
                     unoptimized
-                    className="size-5 rounded-sm border border-border object-cover"
+                    className="size-full object-cover"
                   />
                 ) : (
-                  <span className="flex size-5 items-center justify-center rounded-sm border border-border bg-background font-mono text-[9px] text-foreground">
-                    {user.username.slice(0, 2).toUpperCase()}
+                  <span className="font-mono text-[10px] font-medium text-foreground">
+                    {initials}
                   </span>
                 )}
-                <span className="max-w-[110px] truncate font-mono">
-                  @{user.username}
-                </span>
-              </button>
-              {accountOpen && (
-                <div className="absolute right-0 top-full mt-2 w-64 rounded-md border border-border bg-[#0E0E10]/98 p-1.5 ring-1 ring-white/[0.03] backdrop-blur-md shadow-[0_16px_40px_-8px_rgba(0,0,0,0.75)]">
-                  <div className="border-b border-border/80 px-3 py-3">
-                    <Link
-                      href={`/@${user.username}`}
-                      onClick={() => setAccountOpen(false)}
-                      className="block rounded-sm text-sm font-medium text-foreground hover:text-primary"
-                    >
-                      @{user.username}
-                    </Link>
+              </span>
+
+              <ChevronDown
+                className={cn(
+                  "size-3.5 text-muted-foreground transition-transform duration-150",
+                  menuOpen && "rotate-180 text-foreground"
+                )}
+              />
+            </button>
+
+            {menuOpen && (
+              <div
+                role="menu"
+                aria-label="Account menu"
+                className="absolute right-0 z-[65] mt-2 w-60 origin-top-right overflow-hidden rounded-md border border-border bg-[#0E0E10]/98 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.75)] ring-1 ring-white/[0.03] backdrop-blur-md"
+              >
+                {/* Account Header */}
+                <div className="border-b border-border/80 bg-background/60 px-3.5 py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate text-xs font-medium text-foreground">
+                      {displayName}
+                    </p>
                     {user.role !== "builder" && (
-                      <span className="mt-1.5 inline-flex items-center gap-1 rounded-sm border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                      <span
+                        className={cn(
+                          "inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 font-mono text-[9px] uppercase",
+                          user.role === "admin"
+                            ? "bg-primary font-medium text-primary-foreground"
+                            : "border border-border bg-card text-foreground"
+                        )}
+                      >
                         {user.role === "admin" ? (
-                          <ShieldCheck className="size-2.5 text-primary" />
+                          <ShieldCheck className="size-2.5" />
                         ) : (
                           <Shield className="size-2.5" />
                         )}
-                        {user.role === "admin" ? "Admin" : "Moderator"}
+                        <span>
+                          {user.role === "admin" ? "Admin" : "Moderator"}
+                        </span>
                       </span>
                     )}
                   </div>
-                  <div className="py-1">
+                  <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">
+                    @{user.username}
+                  </p>
+                </div>
+
+                {/* Primary Actions */}
+                <div className="space-y-0.5 p-1.5">
+                  <Link
+                    href={`/@${user.username}`}
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex h-9 items-center gap-2.5 rounded-sm px-2.5 text-xs text-foreground transition-colors hover:bg-accent/90"
+                  >
+                    <User className="size-3.5 text-muted-foreground" />
+                    <span>My Profile</span>
+                  </Link>
+
+                  <Link
+                    href="/submit"
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex h-9 items-center gap-2.5 rounded-sm px-2.5 text-xs text-foreground transition-colors hover:bg-accent/90"
+                  >
+                    <Plus className="size-3.5 text-muted-foreground" />
+                    <span>Submit a Build</span>
+                  </Link>
+
+                  {user.isStaff && (
                     <Link
-                      href={`/@${user.username}`}
-                      onClick={() => setAccountOpen(false)}
-                      className="flex h-9 items-center rounded-sm px-3 text-xs text-muted-foreground hover:bg-accent/90 hover:text-foreground"
+                      href="/admin"
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex h-9 items-center justify-between gap-2 rounded-sm px-2.5 text-xs text-foreground transition-colors hover:bg-accent/90"
                     >
-                      My Profile
+                      <span className="inline-flex items-center gap-2.5">
+                        <ShieldCheck className="size-3.5 text-primary" />
+                        <span>
+                          {user.role === "admin"
+                            ? "Admin Dashboard"
+                            : "Moderation Console"}
+                        </span>
+                      </span>
+                      <ArrowUpRight className="size-3 text-muted-foreground" />
                     </Link>
-                    <Link
-                      href="/submit"
-                      onClick={() => setAccountOpen(false)}
-                      className="flex h-9 items-center rounded-sm px-3 text-xs text-muted-foreground hover:bg-accent/90 hover:text-foreground"
-                    >
-                      Submit Project
-                    </Link>
-                    {user.isStaff && (
-                      <Link
-                        href="/admin"
-                        onClick={() => setAccountOpen(false)}
-                        className="flex h-9 items-center rounded-sm px-3 text-xs text-muted-foreground hover:bg-accent/90 hover:text-foreground"
-                      >
-                        Control Center
-                      </Link>
-                    )}
-                  </div>
+                  )}
+                </div>
+
+                {/* Sign Out */}
+                <div className="border-t border-border/80 p-1.5">
                   <button
                     type="button"
-                    onClick={handleSignOut}
+                    role="menuitem"
                     disabled={signingOut}
-                    className="flex h-9 w-full items-center gap-2 border-t border-border/80 px-3 text-left text-xs text-muted-foreground hover:bg-accent/90 hover:text-foreground disabled:opacity-50"
+                    onClick={handleSignOut}
+                    className="flex h-9 w-full items-center gap-2.5 rounded-sm px-2.5 text-left text-xs text-muted-foreground transition-colors hover:bg-destructive/15 hover:text-foreground disabled:opacity-50"
                   >
                     <LogOut className="size-3.5" />
-                    Sign Out
+                    <span>{signingOut ? "Signing out..." : "Sign out"}</span>
                   </button>
                 </div>
-              )}
-            </div>
-          </>
+              </div>
+            )}
+          </div>
         ) : (
           <div className="hidden items-center gap-2 md:flex">
             <Link
@@ -319,6 +343,12 @@ export function NavbarActions({ user, githubStars }: NavbarActionsProps) {
                 onClick={() => setDrawerOpen(false)}
               >
                 Collaborate
+              </DrawerLink>
+              <DrawerLink
+                href="/discord"
+                onClick={() => setDrawerOpen(false)}
+              >
+                Discord Community
               </DrawerLink>
 
               <a

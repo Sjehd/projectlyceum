@@ -8,6 +8,7 @@ import {
   logAdminAction,
 } from "@/lib/auth/admin";
 import { createClient } from "@/lib/supabase/server";
+import { notifyLiveArchiveApproved } from "@/lib/notifications/discord";
 
 export interface AdminActionResult {
   success: boolean;
@@ -123,7 +124,9 @@ export async function approveProjectAction(
 
   const { data: target, error: fetchError } = await supabase
     .from("projects")
-    .select("id, slug, title, moderation_status, profiles:owner_id(username)")
+    .select(
+      "id, slug, title, tagline, thumbnail_url, university, category, tech_stack, looking_for_contributors, moderation_status, profiles:owner_id(username)"
+    )
     .eq("id", parsedId.data)
     .maybeSingle();
 
@@ -153,7 +156,8 @@ export async function approveProjectAction(
   if (!updated?.length) {
     return {
       success: false,
-      error: "This build was already reviewed by another maintainer. Please refresh.",
+      error:
+        "This build was already reviewed by another maintainer. Please refresh.",
     };
   }
 
@@ -170,7 +174,23 @@ export async function approveProjectAction(
     },
   });
 
-  revalidateModerationPaths(target.slug, getOwnerUsername(target.profiles));
+  const ownerUsername = getOwnerUsername(target.profiles);
+
+  if (target.moderation_status !== "approved") {
+    await notifyLiveArchiveApproved({
+      title: target.title,
+      slug: target.slug,
+      tagline: target.tagline,
+      thumbnailUrl: target.thumbnail_url,
+      university: target.university,
+      category: target.category,
+      username: ownerUsername || "builder",
+      techStack: target.tech_stack ?? [],
+      lookingForContributors: Boolean(target.looking_for_contributors),
+    });
+  }
+
+  revalidateModerationPaths(target.slug, ownerUsername);
 
   return {
     success: true,
@@ -233,7 +253,8 @@ export async function rejectProjectAction(
   if (!updated?.length) {
     return {
       success: false,
-      error: "This build was already reviewed by another maintainer. Please refresh.",
+      error:
+        "This build was already reviewed by another maintainer. Please refresh.",
     };
   }
 
@@ -310,7 +331,8 @@ export async function moveProjectToPendingAction(
   if (!updated?.length) {
     return {
       success: false,
-      error: "This build was already reviewed by another maintainer. Please refresh.",
+      error:
+        "This build was already reviewed by another maintainer. Please refresh.",
     };
   }
 
@@ -356,7 +378,9 @@ export async function toggleFeatureProjectAction(
 
   const { data: target, error: fetchError } = await supabase
     .from("projects")
-    .select("id, slug, title, is_approved, is_featured, profiles:owner_id(username)")
+    .select(
+      "id, slug, title, is_approved, is_featured, profiles:owner_id(username)"
+    )
     .eq("id", parsedId.data)
     .maybeSingle();
 
@@ -390,7 +414,8 @@ export async function toggleFeatureProjectAction(
   if (!updated?.length) {
     return {
       success: false,
-      error: "This build was already reviewed by another maintainer. Please refresh.",
+      error:
+        "This build was already reviewed by another maintainer. Please refresh.",
     };
   }
 
@@ -424,7 +449,8 @@ export async function deleteProjectPermanentlyAction(
   if (!admin) {
     return {
       success: false,
-      error: "Forbidden. Only the BDFL Administrator can permanently delete builds.",
+      error:
+        "Forbidden. Only the BDFL Administrator can permanently delete builds.",
     };
   }
 
@@ -437,7 +463,9 @@ export async function deleteProjectPermanentlyAction(
 
   const { data: target, error: fetchError } = await supabase
     .from("projects")
-    .select("id, slug, title, owner_id, thumbnail_url, profiles:owner_id(username)")
+    .select(
+      "id, slug, title, owner_id, thumbnail_url, profiles:owner_id(username)"
+    )
     .eq("id", parsedId.data)
     .maybeSingle();
 
@@ -514,7 +542,8 @@ export async function updateUserRoleAction(
   if (parsed.data.targetUserId === admin.userId) {
     return {
       success: false,
-      error: "BDFL protection: You cannot modify your own administrator role here.",
+      error:
+        "BDFL protection: You cannot modify your own administrator role here.",
     };
   }
 
@@ -533,7 +562,8 @@ export async function updateUserRoleAction(
   if (targetProfile.role === "admin") {
     return {
       success: false,
-      error: "Cannot demote another BDFL Administrator via web UI. Use direct SQL.",
+      error:
+        "Cannot demote another BDFL Administrator via web UI. Use direct SQL.",
     };
   }
 

@@ -1,5 +1,5 @@
 -- ============================================================================
--- PROJECT LYCEUM — MIGRATION 002: BDFL RBAC HARDENING & IMMUTABLE AUDIT LOGS
+-- PROJECT LYCEUM - MIGRATION 002: BDFL RBAC HARDENING & IMMUTABLE AUDIT LOGS
 -- ============================================================================
 
 -- 1. IMMUTABLE ADMIN & MODERATOR AUDIT LOGS TABLE

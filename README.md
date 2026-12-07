@@ -2,7 +2,7 @@
 
 **Start Before You’re Ready.**
 
-Project Lyceum is a curated, permanent showcase and contributor-recruitment platform for Sri Lankan university student builders—from UCSC, UoM, UoP, SLIIT, IIT, NSBM, KDU, USJ, UoK, UoR, RUSL, SUSL and beyond—and independent makers.
+Project Lyceum is a curated, permanent showcase and contributor-recruitment platform for Sri Lankan university student builders-from UCSC, UoM, UoP, SLIIT, IIT, NSBM, KDU, USJ, UoK, UoR, RUSL, SUSL and beyond-and independent makers.
 
 ## What it offers
 

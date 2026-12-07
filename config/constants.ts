@@ -6,6 +6,8 @@ export const SITE_CONFIG = {
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://projectlyceum.pages.dev",
   githubOrg: "https://github.com/projectlyceum",
   githubRepo: "https://github.com/projectlyceum/projectlyceum",
+  discordInvite: "https://discord.gg/BEGcVVduXz",
+  discordInviteCode: "BEGcVVduXz",
 } as const;
 
 export const UNIVERSITIES = [

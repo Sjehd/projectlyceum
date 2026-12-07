@@ -113,7 +113,7 @@ export async function generateMetadata({
     const pageTitle = `${displayName} (@${profile.username})`;
     const description =
         profile.bio ||
-        `${displayName} (${uniShort}) — Open-source student builder on Project Lyceum.`;
+        `${displayName} (${uniShort}) - Open-source student builder on Project Lyceum.`;
     const canonicalUrl = `${SITE_CONFIG.url}/@${profile.username}`;
 
     return {

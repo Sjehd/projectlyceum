@@ -247,7 +247,7 @@ export function ProfileProjectsTabs({
                 </p>
               )}
               <p className="font-mono text-[11px] text-muted-foreground">
-                Private view — only visible to{" "}
+                Private view - only visible to{" "}
                 {isOwner ? "you and Lyceum staff" : "Lyceum staff"}.
               </p>
 

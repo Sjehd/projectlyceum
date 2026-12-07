@@ -28,7 +28,7 @@ export function ShareProjectButton({
 
   const encodedUrl = encodeURIComponent(shareUrl);
   const tweetText = encodeURIComponent(
-    `${title} — ${tagline}\n\nDiscovered on Project Lyceum:`
+    `${title} - ${tagline}\n\nDiscovered on Project Lyceum:`
   );
 
   const linkedInUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`;

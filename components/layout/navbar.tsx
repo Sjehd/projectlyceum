@@ -31,12 +31,11 @@ async function getNavUser(): Promise<NavUser | null> {
       (user.user_metadata?.user_name as string | undefined) ||
       user.email?.split("@")[0] ||
       "builder";
-    const role: "admin" | "moderator" | "builder" =
-      profile?.role === "admin"
-        ? "admin"
-        : profile?.role === "moderator"
-          ? "moderator"
-          : "builder";
+
+    const role: UserRole =
+      profile?.role === "admin" || profile?.role === "moderator"
+        ? profile.role
+        : "builder";
 
     return {
       id: user.id,
@@ -53,7 +52,7 @@ async function getNavUser(): Promise<NavUser | null> {
         (user.user_metadata?.picture as string | undefined) ||
         null,
       role,
-      isStaff: profile?.role === "admin" || profile?.role === "moderator",
+      isStaff: role === "admin" || role === "moderator",
     };
   } catch {
     return null;
@@ -99,6 +98,12 @@ export async function Navbar() {
               className="transition-colors hover:text-foreground"
             >
               Collaborate
+            </Link>
+            <Link
+              href="/discord"
+              className="transition-colors hover:text-foreground"
+            >
+              Discord
             </Link>
           </nav>
         </div>

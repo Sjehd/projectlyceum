@@ -1,5 +1,5 @@
 -- ============================================================================
--- PROJECT LYCEUM — PRODUCTION DATABASE SCHEMA (PostgreSQL + Supabase RLS)
+-- PROJECT LYCEUM - PRODUCTION DATABASE SCHEMA (PostgreSQL + Supabase RLS)
 -- Governance: GNU AGPL-3.0 open source with BDFL production moderation
 -- ============================================================================
 

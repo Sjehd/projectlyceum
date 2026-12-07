@@ -147,7 +147,7 @@ export function SubmitProjectForm({
           );
         }
       } catch {
-        // Silent fail — manual URL import remains available
+        // Silent fail - manual URL import remains available
       } finally {
         if (!cancelled) setLoadingUserRepos(false);
       }
@@ -1159,7 +1159,7 @@ export function SubmitProjectForm({
           <p className="leading-relaxed">
             Every submission enters a short moderation review before appearing
             publicly. Working prototypes, coursework builds, and early-stage
-            open-source experiments are all welcome—start before you’re ready.
+            open-source experiments are all welcome-start before you’re ready.
           </p>
         </div>
       </aside>

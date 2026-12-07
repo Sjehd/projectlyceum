@@ -34,7 +34,7 @@ export default async function AdminUsersPage({
 }) {
   const staff = await requireStaff("/admin/users");
 
-  // Strict BDFL Clearance Wall — Moderators never fetch or see role management controls
+  // Strict BDFL Clearance Wall - Moderators never fetch or see role management controls
   if (!staff.isAdmin) {
     return <AdminAccessDenied />;
   }
