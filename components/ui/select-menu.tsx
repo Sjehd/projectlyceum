@@ -2,6 +2,8 @@
 
 import {
   useEffect,
+  useCallback,
+  useId,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -36,7 +38,6 @@ interface PopoverPosition {
   left: number;
   width: number;
   maxHeight: number;
-  openUpward: boolean;
 }
 
 export function SelectMenu({
@@ -52,6 +53,8 @@ export function SelectMenu({
   disabled = false,
   className,
 }: SelectMenuProps) {
+  const generatedId = useId();
+  const listboxId = `${id ?? generatedId}-listbox`;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -64,37 +67,52 @@ export function SelectMenu({
   );
   const selected = options[selectedIndex];
 
-  function calculatePosition(): PopoverPosition | null {
+  const calculatePosition = useCallback((): PopoverPosition | null => {
     const trigger = triggerRef.current;
     if (!trigger) return null;
 
     const rect = trigger.getBoundingClientRect();
-    const estimatedMenuHeight = Math.min(
-      240,
-      8 + options.length * 44
+    if (rect.bottom < 0 || rect.top > window.innerHeight) return null;
+
+    const viewportPadding = 8;
+    const availableAbove = Math.max(0, rect.top - viewportPadding);
+    const availableBelow = Math.max(
+      0,
+      window.innerHeight - rect.bottom - viewportPadding
     );
-    const spaceBelow = window.innerHeight - rect.bottom;
+    const estimatedMenuHeight = Math.min(240, 8 + options.length * 44);
     const openUpward =
-      spaceBelow < estimatedMenuHeight && rect.top > estimatedMenuHeight;
-    const width = Math.max(rect.width, 180);
-    const left =
-      align === "right"
-        ? Math.min(window.innerWidth - width - 8, rect.right - width)
-        : Math.max(8, rect.left);
+      availableBelow < estimatedMenuHeight &&
+      availableAbove > availableBelow;
+    const availableHeight = openUpward ? availableAbove : availableBelow;
+    const maxHeight = Math.max(0, Math.min(240, availableHeight - 16));
+    const width = Math.min(
+      Math.max(rect.width, 180),
+      Math.max(0, window.innerWidth - viewportPadding * 2)
+    );
+    const maxLeft = Math.max(viewportPadding, window.innerWidth - width - viewportPadding);
+    const preferredLeft =
+      align === "right" ? rect.right - width : rect.left;
+    const left = Math.max(
+      viewportPadding,
+      Math.min(maxLeft, preferredLeft)
+    );
     const top = openUpward
-      ? Math.max(8, rect.top - estimatedMenuHeight - 6)
+      ? rect.top - maxHeight - 16
       : rect.bottom + 6;
 
     return {
       top,
       left,
       width,
-      maxHeight: openUpward
-        ? Math.max(120, rect.top - 16)
-        : Math.max(120, window.innerHeight - rect.bottom - 16),
-      openUpward,
+      maxHeight,
     };
-  }
+  }, [align, options.length]);
+
+  const closeMenu = useCallback((restoreFocus = true) => {
+    setOpen(false);
+    if (restoreFocus) triggerRef.current?.focus();
+  }, []);
 
   function openMenu() {
     if (disabled) return;
@@ -108,11 +126,6 @@ export function SelectMenu({
     setOpen(true);
   }
 
-  function closeMenu(restoreFocus = true) {
-    setOpen(false);
-    if (restoreFocus) triggerRef.current?.focus();
-  }
-
   function chooseOption(option: SelectMenuOption) {
     onChange(option.value);
     closeMenu(true);
@@ -122,7 +135,12 @@ export function SelectMenu({
     if (!open) return;
 
     function handleReposition() {
-      setPosition(calculatePosition());
+      const nextPosition = calculatePosition();
+      if (nextPosition) {
+        setPosition(nextPosition);
+      } else {
+        closeMenu(false);
+      }
     }
     function handleMouseDown(event: MouseEvent) {
       const target = event.target as Node;
@@ -143,7 +161,7 @@ export function SelectMenu({
       window.removeEventListener("scroll", handleReposition, true);
       document.removeEventListener("mousedown", handleMouseDown);
     };
-  }, [open]);
+  }, [calculatePosition, closeMenu, open]);
 
   function handleTriggerKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
     if (disabled) return;
@@ -197,6 +215,7 @@ export function SelectMenu({
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
         onClick={() => (open ? closeMenu(true) : openMenu())}
         onKeyDown={handleTriggerKeyDown}
         className={cn(
@@ -224,11 +243,12 @@ export function SelectMenu({
         createPortal(
           <div
             ref={popoverRef}
+            id={listboxId}
             role="listbox"
             tabIndex={-1}
             aria-activedescendant={
               options[highlightedIndex]
-                ? `select-option-${options[highlightedIndex].value}`
+                ? `${listboxId}-option-${highlightedIndex}`
                 : undefined
             }
             onKeyDown={handleMenuKeyDown}
@@ -241,19 +261,19 @@ export function SelectMenu({
             }}
           >
             <div
-              className="max-h-60 space-y-0.5 overflow-y-auto"
+              className="space-y-0.5 overflow-y-auto"
               style={{ maxHeight: position.maxHeight }}
             >
               {options.map((option, index) => {
                 const selectedOption = option.value === value;
                 const highlighted = index === highlightedIndex;
                 return (
-                  <button
-                    id={`select-option-${option.value}`}
+                  <div
+                    id={`${listboxId}-option-${index}`}
                     key={option.value}
-                    type="button"
                     role="option"
                     aria-selected={selectedOption}
+                    onMouseDown={(event) => event.preventDefault()}
                     onMouseEnter={() => setHighlightedIndex(index)}
                     onClick={() => chooseOption(option)}
                     className={cn(
@@ -277,7 +297,7 @@ export function SelectMenu({
                     {selectedOption ? (
                       <Check className="size-3.5 shrink-0 text-primary" />
                     ) : null}
-                  </button>
+                  </div>
                 );
               })}
             </div>

@@ -5,6 +5,7 @@ import {
   PROJECT_CATEGORIES,
   UNIVERSITIES,
 } from "@/config/constants";
+import { isHttpUrl } from "@/lib/utils/url";
 
 const validUniversityIds = UNIVERSITIES.map((u) => u.id) as [
   string,
@@ -33,12 +34,14 @@ export const projectSubmissionSchema = z
     thumbnail_url: z
       .string()
       .trim()
-      .regex(/^https?:\/\//, "Please upload a project thumbnail."),
+      .max(300, "Thumbnail URL cannot exceed 300 characters.")
+      .refine(isHttpUrl, "Please upload a valid HTTP or HTTPS thumbnail URL."),
     repo_url: z
       .string()
       .trim()
+      .max(300, "Repository URL cannot exceed 300 characters.")
       .refine(
-        (val) => val === "" || /^https?:\/\//.test(val),
+        (val) => val === "" || isHttpUrl(val),
         "Repository URL must start with https:// or http://."
       )
       .optional()
@@ -46,8 +49,9 @@ export const projectSubmissionSchema = z
     live_url: z
       .string()
       .trim()
+      .max(300, "Live URL cannot exceed 300 characters.")
       .refine(
-        (val) => val === "" || /^https?:\/\//.test(val),
+        (val) => val === "" || isHttpUrl(val),
         "Live URL must start with https:// or http://."
       )
       .optional()

@@ -23,6 +23,29 @@ export interface GitHubRepoSummary {
   updated_at: string;
 }
 
+function getGitHubUsername(value: string): string | null {
+  const username = value.trim();
+  return /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(username)
+    ? username
+    : null;
+}
+
+function getGitHubUsernameFromUrl(value: string): string | null {
+  try {
+    const url = new URL(value);
+    if (
+      (url.protocol !== "https:" && url.protocol !== "http:") ||
+      (url.hostname !== "github.com" && url.hostname !== "www.github.com")
+    ) {
+      return null;
+    }
+
+    return getGitHubUsername(url.pathname.split("/").filter(Boolean)[0] ?? "");
+  } catch {
+    return null;
+  }
+}
+
 function getGitHubHeaders(): HeadersInit {
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
@@ -53,14 +76,12 @@ export async function GET() {
     .eq("id", user.id)
     .maybeSingle();
 
-  let githubUsername =
-    (user.user_metadata?.user_name as string | undefined) || "";
+  let githubUsername = getGitHubUsername(
+    (user.user_metadata?.user_name as string | undefined) || ""
+  );
 
   if (!githubUsername && profile?.github_url) {
-    const match = profile.github_url.match(/github\.com\/([^/?#]+)/i);
-    if (match?.[1]) {
-      githubUsername = match[1];
-    }
+    githubUsername = getGitHubUsernameFromUrl(profile.github_url);
   }
 
   if (!githubUsername) {

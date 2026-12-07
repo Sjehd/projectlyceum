@@ -87,9 +87,17 @@ export function TechStackInput({
           ref={inputRef}
           type="text"
           value={draft}
+          role="combobox"
           aria-label="Add technology"
-          aria-expanded={open}
+          aria-autocomplete="list"
+          aria-haspopup="listbox"
+          aria-expanded={Boolean(open && draft && options.length > 0)}
           aria-controls="tech-stack-suggestions"
+          aria-activedescendant={
+            open && draft && options[activeIndex]
+              ? `tech-stack-option-${activeIndex}`
+              : undefined
+          }
           onChange={(event) => {
             setDraft(event.target.value);
             setActiveIndex(0);
@@ -153,6 +161,7 @@ export function TechStackInput({
               return (
                 <button
                   key={`${option.kind}-${label}`}
+                  id={`tech-stack-option-${index}`}
                   type="button"
                   role="option"
                   aria-selected={activeIndex === index}

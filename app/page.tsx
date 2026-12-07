@@ -54,6 +54,7 @@ async function getHomeData(): Promise<{
         .from("projects")
         .select(PROJECT_CARD_SELECT)
         .eq("is_approved", true)
+        .eq("is_featured", false)
         .order("created_at", { ascending: false })
         .limit(8),
       fetchArchiveFacets(),

@@ -9,11 +9,9 @@ import {
   Check,
   ImagePlus,
   Loader2,
-  Plus,
   Trash2,
   Upload,
   Users,
-  X,
 } from "lucide-react";
 import {
   CONTRIBUTOR_ROLES,

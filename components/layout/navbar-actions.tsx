@@ -49,6 +49,7 @@ export function NavbarActions({ user, githubStars }: NavbarActionsProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
 
   useFocusTrap(drawerRef, drawerOpen, () => setDrawerOpen(false));
 
@@ -81,6 +82,7 @@ export function NavbarActions({ user, githubStars }: NavbarActionsProps) {
 
   async function handleSignOut() {
     setSigningOut(true);
+    setSignOutError(null);
     try {
       const supabase = createClient();
       const { error } = await supabase.auth.signOut();
@@ -88,6 +90,9 @@ export function NavbarActions({ user, githubStars }: NavbarActionsProps) {
       setMenuOpen(false);
       setDrawerOpen(false);
       router.refresh();
+    } catch (error) {
+      console.error("[navbar] failed to sign out", error);
+      setSignOutError("Could not sign out. Please try again.");
     } finally {
       setSigningOut(false);
     }
@@ -244,6 +249,11 @@ export function NavbarActions({ user, githubStars }: NavbarActionsProps) {
 
                 {/* Sign Out */}
                 <div className="border-t border-border/80 p-1.5">
+                  {signOutError ? (
+                    <p role="alert" className="px-2.5 py-2 text-xs text-red-400">
+                      {signOutError}
+                    </p>
+                  ) : null}
                   <button
                     type="button"
                     role="menuitem"
@@ -408,6 +418,11 @@ export function NavbarActions({ user, githubStars }: NavbarActionsProps) {
                     <LogOut className="size-4" />
                     <span>{signingOut ? "Signing out..." : "Sign Out"}</span>
                   </button>
+                  {signOutError ? (
+                    <p role="alert" className="px-3 py-2 text-xs text-red-400">
+                      {signOutError}
+                    </p>
+                  ) : null}
                 </>
               ) : (
                 <div className="space-y-2 pt-1">

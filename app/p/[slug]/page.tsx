@@ -34,6 +34,7 @@ import { ShareProjectButton } from "@/components/projects/share-project-button";
 import { ContactChannelBox } from "@/components/projects/contact-channel-box";
 import { GithubIcon, LinkedinIcon } from "@/components/icons/social-icons";
 import { formatDate } from "@/lib/utils/format-date";
+import { escapePostgrestQuotedValue } from "@/lib/utils/postgrest";
 import type { Profile, Project, ProjectWithAuthor } from "@/types/database";
 import { TechBadge } from "@/components/ui/tech-badge";
 
@@ -143,8 +144,8 @@ export default async function ProjectDetailPage({
 
     const supabase = await createClient();
 
-    const safeCategory = project.category.replace(/"/g, '\\"');
-    const safeUniversity = project.university.replace(/"/g, '\\"');
+    const safeCategory = escapePostgrestQuotedValue(project.category);
+    const safeUniversity = escapePostgrestQuotedValue(project.university);
 
     const [upvoteRes, relatedRes] = await Promise.all([
         session

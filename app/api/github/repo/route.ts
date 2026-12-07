@@ -7,7 +7,7 @@ function parseGitHubRepoUrl(
   rawUrl: string
 ): { owner: string; repo: string } | null {
   try {
-    const normalized = rawUrl.trim().startsWith("http")
+    const normalized = /^https?:\/\//i.test(rawUrl.trim())
       ? rawUrl.trim()
       : `https://${rawUrl.trim()}`;
     const parsed = new URL(normalized);

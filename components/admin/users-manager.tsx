@@ -116,6 +116,11 @@ export function UsersManager({
       startTransition(() => {
         router.refresh();
       });
+    } catch {
+      setBanner({
+        type: "error",
+        text: "Could not update role. Please try again.",
+      });
     } finally {
       setBusyId(null);
     }

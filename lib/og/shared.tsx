@@ -81,7 +81,28 @@ export async function fetchSafeOgAvatar(
 ): Promise<string | null> {
   if (!url) return null;
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(2500) });
+    const parsedUrl = new URL(url);
+    const trustedHosts = new Set([
+      "avatars.githubusercontent.com",
+      "lh3.googleusercontent.com",
+      "lh4.googleusercontent.com",
+      "lh5.googleusercontent.com",
+      "lh6.googleusercontent.com",
+    ]);
+    if (
+      parsedUrl.protocol !== "https:" ||
+      !trustedHosts.has(parsedUrl.hostname) ||
+      parsedUrl.port !== "" ||
+      parsedUrl.username ||
+      parsedUrl.password
+    ) {
+      return null;
+    }
+
+    const response = await fetch(url, {
+      redirect: "error",
+      signal: AbortSignal.timeout(2500),
+    });
     if (!response.ok) return null;
     const contentType = response.headers.get("content-type")?.toLowerCase();
     if (
