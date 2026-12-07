@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { MarkdownCodeBlock } from "./markdown-code-block";
 
 interface MarkdownRendererProps {
   content: string;
@@ -109,7 +110,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
 
     // Fenced code block ```lang
     if (trimmed.startsWith("```")) {
-      const lang = trimmed.slice(3).trim();
+      const lang = trimmed.slice(3).trim().split(/\s+/, 1)[0] || undefined;
       const codeLines: string[] = [];
       i++;
       while (i < lines.length && !lines[i].trim().startsWith("```")) {
@@ -118,19 +119,11 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
       }
       i++; // consume closing ```
       blocks.push(
-        <div
+        <MarkdownCodeBlock
           key={`pre-${blockKey++}`}
-          className="my-5 overflow-hidden rounded-md border border-border bg-background"
-        >
-          {lang && (
-            <div className="border-b border-border bg-card px-3.5 py-1.5 font-mono text-[10px] tracking-wider uppercase text-muted-foreground">
-              {lang}
-            </div>
-          )}
-          <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-foreground/90">
-            <code>{codeLines.join("\n")}</code>
-          </pre>
-        </div>
+          code={codeLines.join("\n")}
+          language={lang}
+        />
       );
       continue;
     }
